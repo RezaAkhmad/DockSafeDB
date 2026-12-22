@@ -65,6 +65,17 @@
   details.changelog td:nth-child(2){white-space:nowrap}
   .c-mssql-only{display:none}
   body.c-is-mssql .c-mssql-only{display:block}
+  .pw{position:relative}
+  .pw input{padding-right:38px}
+  .pw.two input{padding-right:70px}
+  .pw input::-ms-reveal,.pw input::-ms-clear{display:none}
+  .pw .icons{position:absolute;top:0;right:4px;bottom:0;display:flex;align-items:center}
+  .pw button{display:flex;align-items:center;justify-content:center;width:32px;height:30px;padding:0;border:0;border-radius:5px;background:none;color:var(--muted);cursor:pointer}
+  .pw button:hover{background:#eef1f5;color:var(--ink)}
+  .pw button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .pw svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .pw .slash{display:none}
+  .pw button.shown .slash{display:inline}
   .tools{display:flex;gap:10px;flex-wrap:wrap}
   .gate{display:none}
   body.choosing > header,body.choosing > main,body.choosing > footer{display:none !important}
@@ -127,7 +138,7 @@
 
       <div class="row">
         <div><label for="DB_USER">User</label><input id="DB_USER" value="postgres"></div>
-        <div><label for="DB_PASS">Password</label><input id="DB_PASS" type="password" value="postgres"></div>
+        <div><label for="DB_PASS">Password</label><div class="pw"><input id="DB_PASS" type="password" value="postgres" autocomplete="off"><span class="icons"><button type="button" class="eye" data-for="DB_PASS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.500 4.500-5.700 6.500-9.500 6.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div></div>
       </div>
 
       <label for="DB_NAMES">Daftar database</label>
@@ -277,15 +288,11 @@
 
     <fieldset>
       <legend>Login &amp; database awal</legend>
-      <div class="row">
+      <div>
         <div><label for="C_USER">User</label><input id="C_USER" value="postgres"></div>
-        <div><label for="C_PASS">Password</label><input id="C_PASS" type="password" value=""></div>
+        <div><label for="C_PASS">Password</label><div class="pw two"><input id="C_PASS" type="password" value="" autocomplete="new-password"><span class="icons"><button type="button" id="cGenPass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.300-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.300 4L20 15"/><path d="M20 20v-5h-5"/></svg></button><button type="button" class="eye" data-for="C_PASS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.500 4.500-5.700 6.500-9.500 6.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div></div>
       </div>
       <div class="hint" id="cPassHint"></div>
-      <div class="actions" style="margin-top:6px">
-        <button class="btn" type="button" id="cGenPass">Buat password acak</button>
-        <button class="btn" type="button" id="cShowPass">Tampilkan</button>
-      </div>
 
       <label for="C_DB">Database awal</label>
       <input id="C_DB" value="express_db" placeholder="kosongkan jika tidak perlu">
@@ -1038,8 +1045,8 @@ exit /b 0
     ["Zona waktu", "Time zone"],
     ["Login & database awal", "Login & initial database"],
     ["Buat password acak", "Generate password"],
-    ["Tampilkan", "Show"],
-    ["Sembunyikan", "Hide"],
+    ["Tampilkan password", "Show password"],
+    ["Sembunyikan password", "Hide password"],
     ["Database awal", "Initial database"],
     ["kosongkan jika tidak perlu", "leave empty if not needed"],
     ["Pakai untuk backup \u2192", "Use for backup \u2192"],
@@ -1235,7 +1242,7 @@ exit /b 0
     ["dan buka port ", "and open port "],
     [" di Windows Firewall.", " in Windows Firewall."]
   ];
-  var CHANGELOG_EN = {"1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -1265,9 +1272,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.9.0';
-  var GEN_BUILD   = '2026-12-22 15:48';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.9.1';
+  var GEN_BUILD   = '2026-12-22 15:53';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.9.1', '2026-12-22', 'Ikon mata untuk menampilkan password dan ikon buat password acak sekarang ada di dalam kolom password.'],
     ['1.9.0', '2026-12-22', 'Pilihan bahasa saat pertama dibuka, Bahasa Indonesia atau English, dan tombol ganti bahasa di header. Halaman dan semua file hasil generator mengikuti bahasa yang dipilih.'],
     ['1.8.0', '2026-12-22', 'Password backup dipisah dari .bat ke file .env dengan nama yang sama, misalnya docksafe-backup.env. Kedua file harus berada di folder yang sama.'],
     ['1.7.0', '2026-12-22', 'Nama baru: DockSafe DB. Backup lama hanya dihapus jika backup baru berhasil. Jadwal menyusul jika terlewat, tetap jalan saat memakai baterai, dan menunggu Docker siap. Port database bawaan hanya untuk PC ini. Batas RAM terisi otomatis.'],
@@ -1856,13 +1864,25 @@ exit /b 0
     cRender();
   });
 
-  $('cGenPass').addEventListener('click', function(){
-    $('C_PASS').value = cRandomPass(); $('C_PASS').type = 'text'; $('cShowPass').textContent = T('Sembunyikan'); cRender();
+  function syncPassIcons(){
+    document.querySelectorAll('.pw .eye').forEach(function(b){
+      var shown = $(b.dataset.for).type === 'text';
+      b.classList.toggle('shown', shown);
+      b.title = shown ? T('Sembunyikan password') : T('Tampilkan password');
+      b.setAttribute('aria-label', b.title);
+    });
+    $('cGenPass').title = T('Buat password acak');
+    $('cGenPass').setAttribute('aria-label', $('cGenPass').title);
+  }
+  document.querySelectorAll('.pw .eye').forEach(function(b){
+    b.addEventListener('click', function(){
+      var f = $(b.dataset.for);
+      f.type = f.type === 'password' ? 'text' : 'password';
+      syncPassIcons();
+    });
   });
-  $('cShowPass').addEventListener('click', function(){
-    var show = $('C_PASS').type === 'password';
-    $('C_PASS').type = show ? 'text' : 'password';
-    this.textContent = show ? T('Sembunyikan') : T('Tampilkan');
+  $('cGenPass').addEventListener('click', function(){
+    $('C_PASS').value = cRandomPass(); $('C_PASS').type = 'text'; syncPassIcons(); cRender();
   });
 
   $('cDlBat').addEventListener('click', function(){ if (cValidate()) download(cFileName(), cBuildBat()); });
@@ -1887,7 +1907,7 @@ exit /b 0
     cFillVersions();
     cRender();
     render();
-    $('cShowPass').textContent = $('C_PASS').type === 'text' ? T('Sembunyikan') : T('Tampilkan');
+    syncPassIcons();
     document.querySelectorAll('#langSwitch button').forEach(function(b){
       b.classList.toggle('on', b.dataset.lang === LANG);
       b.setAttribute('aria-pressed', b.dataset.lang === LANG);
