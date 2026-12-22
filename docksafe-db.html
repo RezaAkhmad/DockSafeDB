@@ -71,7 +71,7 @@
 <header>
   <div>
   <h1>DockSafe DB<button class="ver" id="verBadge" type="button" title="Lihat riwayat versi"><b id="verNum"></b><span id="verBuild"></span></button></h1>
-  <p>Buat, backup, dan restore database Docker &middot; PostgreSQL / SQL Server &middot; isi form, download 1 file .bat (konfigurasi sudah di dalamnya), jalankan <code style="background:#1f2937;color:#e5e7eb">install</code></p>
+  <p>Buat, backup, dan restore database Docker &middot; PostgreSQL / SQL Server &middot; isi form, download file .bat dan .env (password), jalankan <code style="background:#1f2937;color:#e5e7eb">install</code></p>
   </div>
   <nav class="nav" id="nav">
     <button class="on" data-view="viewBackup">Backup &amp; Restore</button>
@@ -141,6 +141,7 @@
 
     <div class="actions">
       <button class="btn primary" id="dlBat">Download .bat</button>
+      <button class="btn" id="dlEnv">Download .env</button>
     </div>
   </section>
 
@@ -158,13 +159,13 @@
 
     <div class="pane" id="pGuide">
       <ol>
-        <li>Download <code class="gFile"></code> dan simpan di folder tetap (misal <code>D:\Scripts\Backup</code>). Jangan dipindah setelah di-install, karena Task Scheduler menunjuk ke lokasi file ini.</li>
+        <li>Download <code class="gFile"></code> dan <code class="gEnv"></code>, lalu simpan <b>keduanya di folder yang sama</b> dan tetap (misal <code>D:\Scripts\Backup</code>). Jangan dipindah setelah di-install, karena Task Scheduler menunjuk ke lokasi file ini.</li>
         <li>Tes manual: klik dua kali <code class="gFile"></code>, lalu cek folder <code id="gDir"></code> dan file <code>backup.log</code>.</li>
         <li>Pasang jadwal: buka CMD dengan <b>Run as administrator</b>, masuk ke folder script, lalu jalankan<br><code id="gInstall"></code></li>
         <li>Tes task: <code id="gRun"></code></li>
         <li>Hapus jadwal: <code id="gUninstall"></code></li>
         <li>Restore: lihat tab <b>Restore</b>.</li>
-        <li>Ubah konfigurasi: generate ulang dari halaman ini, atau edit bagian <b>KONFIGURASI</b> di atas file .bat dengan Notepad.</li>
+        <li>Ubah konfigurasi: generate ulang dari halaman ini, atau edit bagian <b>KONFIGURASI</b> di atas file .bat dengan Notepad. Password diubah di <code class="gEnv"></code>.</li>
       </ol>
       <p class="hint" style="margin-top:14px">Docker Desktop: task hanya jalan saat user sudah login dan Docker Desktop aktif. Aktifkan "Start Docker Desktop when you sign in". Jika jadwal terlewat karena PC mati, backup menyusul saat PC menyala dan menunggu Docker siap sampai sekitar 10 menit.</p>
     </div>
@@ -352,9 +353,12 @@ set "DB_TYPE={{DB_TYPE}}"
 REM Nama container (cek dengan: docker ps)
 set "CONTAINER={{CONTAINER}}"
 
-REM User dan password database
+REM User database
 set "DB_USER={{DB_USER}}"
-set "DB_PASS={{DB_PASS}}"
+
+REM Password TIDAK disimpan di sini, tetapi di file .env dengan nama yang sama
+REM di folder yang sama. Isinya satu baris: DB_PASS=password
+set "ENV_FILE=%~dpn0.env"
 
 REM Daftar database, pisahkan dengan spasi.
 REM Kosongkan untuk backup SEMUA database:
@@ -411,6 +415,7 @@ REM ========================= BACKUP =========================
 
 :backup
 call :init || exit /b 1
+call :load_env || exit /b 1
 call :log "===== Mulai backup %TS% - %DB_TYPE% - container %CONTAINER% - script v%SCRIPT_VERSION% ====="
 call :check_container || exit /b 1
 
@@ -452,6 +457,7 @@ REM ========================= RESTORE ========================
 :restore
 call :init || exit /b 1
 if "%~2"=="" goto :restore_usage
+call :load_env || exit /b 1
 
 set "RFILE="
 if exist "%~2" set "RFILE=%~f2"
@@ -805,6 +811,18 @@ goto :init_docker
 call :log "ERROR: Docker tidak berjalan."
 exit /b 1
 
+:load_env
+set "DB_PASS="
+if not exist "%ENV_FILE%" (
+    call :log "ERROR: File password tidak ditemukan: %ENV_FILE%"
+    call :log "Buat file itu dengan isi satu baris: DB_PASS=password"
+    exit /b 1
+)
+for /f "usebackq eol=# tokens=1,* delims==" %%A in ("%ENV_FILE%") do if /i "%%A"=="DB_PASS" set "DB_PASS=%%B"
+if defined DB_PASS exit /b 0
+call :log "ERROR: DB_PASS belum diisi di %ENV_FILE%"
+exit /b 1
+
 :check_container
 set "RUNNING="
 for /f "delims=" %%R in ('docker inspect -f "{{.State.Running}}" %CONTAINER% 2^>nul') do set "RUNNING=%%R"
@@ -897,6 +915,7 @@ exit /b 0
 REM ==================== TASK SCHEDULER =====================
 
 :install
+if not exist "%ENV_FILE%" echo PERINGATAN: File password belum ada: %ENV_FILE%
 echo Mendaftarkan task "%TASK_NAME%" setiap hari jam %TASK_TIME% ...
 schtasks /create /tn "%TASK_NAME%" /tr "\"%~f0\" auto" /sc daily /st %TASK_TIME% /rl highest /f
 if errorlevel 1 (
@@ -923,9 +942,10 @@ exit /b 0
   var $ = function(id){ return document.getElementById(id); };
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.7.0';
-  var GEN_BUILD   = '2026-12-22 14:59';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.8.0';
+  var GEN_BUILD   = '2026-12-22 15:37';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.8.0', '2026-12-22', 'Password backup dipisah dari .bat ke file .env dengan nama yang sama, misalnya docksafe-backup.env. Kedua file harus berada di folder yang sama.'],
     ['1.7.0', '2026-12-22', 'Nama baru: DockSafe DB. Backup lama hanya dihapus jika backup baru berhasil. Jadwal menyusul jika terlewat, tetap jalan saat memakai baterai, dan menunggu Docker siap. Port database bawaan hanya untuk PC ini. Batas RAM terisi otomatis.'],
     ['1.6.0', '2026-11-06', 'Info versi dan waktu build di halaman. File yang di-generate mencatat versi generator dan waktu dibuat. Versi tercatat di backup.log, ada perintah baru "version".'],
     ['1.5.1', '2026-11-06', 'Perbaikan: pengecekan container memakai docker inspect, karena container yang running bisa dianggap tidak ditemukan. Daftar container ditampilkan jika nama salah.'],
@@ -978,6 +998,11 @@ exit /b 0
     return f + '.bat';
   }
 
+  function envName(){ return fileName().replace(/\.bat$/, '.env'); }
+  function buildEnv(){
+    return '# Password untuk ' + fileName() + '. Jangan dibagikan atau diunggah.\nDB_PASS=' + $('DB_PASS').value + '\n';
+  }
+
   function buildBat(){
     var vals = {
       GEN_VERSION: GEN_VERSION,
@@ -986,7 +1011,6 @@ exit /b 0
       DB_TYPE: dbType,
       CONTAINER: v('CONTAINER'),
       DB_USER: v('DB_USER'),
-      DB_PASS: batEsc($('DB_PASS').value),
       DB_NAMES: v('DB_NAMES').replace(/\s+/g,' '),
       MSSQL_COMPRESSION: v('MSSQL_COMPRESSION'),
       MSSQL_SQLCMD: v('MSSQL_SQLCMD'),
@@ -1052,6 +1076,7 @@ exit /b 0
     ['CONTAINER','DB_USER','BACKUP_DIR','RETENTION_DAYS','TASK_NAME','TASK_TIME'].forEach(function(k){
       if (!v(k)) msgs.push(k + ' wajib diisi.');
     });
+    if (!$('DB_PASS').value) msgs.push('Password wajib diisi.');
     if (/^=/.test($('DB_PASS').value)) msgs.push('Password tidak boleh diawali tanda "=".');
     if (/"/.test($('DB_PASS').value)) msgs.push('Password tidak boleh mengandung tanda kutip ganda (").');
     if (/[\s]/.test($('DB_PASS').value)) msgs.push('Password mengandung spasi, pastikan tidak ada spasi di awal/akhir.');
@@ -1068,6 +1093,8 @@ exit /b 0
     $('outBat').textContent = buildBat();
     $('tabBat').textContent = fn;
     $('dlBat').textContent = 'Download ' + fn;
+    $('dlEnv').textContent = 'Download ' + envName();
+    document.querySelectorAll('.gEnv').forEach(function(x){ x.textContent = envName(); });
     document.querySelectorAll('.gFile').forEach(function(x){ x.textContent = fn; });
     $('gInstall').textContent = fn + ' install';
     $('gUninstall').textContent = fn + ' uninstall';
@@ -1152,6 +1179,7 @@ exit /b 0
   });
 
   $('dlBat').addEventListener('click', function(){ if (validate()) download(fileName(), buildBat()); });
+  $('dlEnv').addEventListener('click', function(){ if (validate()) download(envName(), buildEnv()); });
 
   // ====================== BUAT CONTAINER ======================
   var cType = 'postgres';
