@@ -2,6 +2,7 @@
 *.bat
 .env
 .env.*
+*.env
 docker-compose.yml
 
 # File backup dan log
