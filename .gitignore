@@ -1,0 +1,12 @@
+# Hasil generator, berisi password database
+*.bat
+.env
+.env.*
+docker-compose.yml
+
+# File backup dan log
+*.dump
+*.sql
+*.bak
+*.tar.gz
+*.log
