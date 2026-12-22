@@ -4,6 +4,7 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
 
 ## Fitur
 
+- Tampilan dan file hasil generator dalam Bahasa Indonesia atau English
 - Membuat container lewat file `.bat` atau `docker-compose.yml`
 - Backup database dan Docker volume, dengan jadwal Task Scheduler
 - Restore dengan konfirmasi dan backup pengaman otomatis

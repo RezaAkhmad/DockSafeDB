@@ -15,7 +15,7 @@
   header h1{margin:0;font-size:20px;font-weight:600}
   header p{margin:4px 0 0;color:#aab3c2;font-size:13px}
   main{max-width:1200px;margin:0 auto;padding:24px;display:grid;grid-template-columns:420px minmax(0,1fr);gap:20px}
-  @media (max-width:900px){main{grid-template-columns:1fr}}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
   .card h2{margin:0 0 12px;font-size:15px;font-weight:600}
   fieldset{border:0;padding:0;margin:0 0 14px}
@@ -65,18 +65,48 @@
   details.changelog td:nth-child(2){white-space:nowrap}
   .c-mssql-only{display:none}
   body.c-is-mssql .c-mssql-only{display:block}
+  .tools{display:flex;gap:10px;flex-wrap:wrap}
+  .gate{display:none}
+  body.choosing > header,body.choosing > main,body.choosing > footer{display:none !important}
+  body.choosing{background:#111827}
+  body.choosing .gate{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;color:#fff}
+  .gate > div{width:100%;max-width:460px}
+  .gate h1{margin:0;font-size:28px;font-weight:600}
+  .gate p{margin:8px 0 24px;color:#aab3c2;font-size:15px}
+  .gate .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:460px){.gate .choices{grid-template-columns:1fr}}
+  .gate button{border:1px solid #374151;background:#1f2937;color:#fff;border-radius:10px;padding:18px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
+  .gate button span{display:block;margin-top:4px;font-size:13px;font-weight:400;color:#aab3c2}
+  .gate button:hover{background:#273244;border-color:var(--accent)}
+  .gate button:focus-visible,.nav button:focus-visible{outline:2px solid #7db0ff;outline-offset:2px}
 </style>
 </head>
 <body>
+<div class="gate" data-no-i18n>
+  <div>
+    <h1>DockSafe DB</h1>
+    <p>Pilih bahasa<br><span lang="en">Choose your language</span></p>
+    <div class="choices">
+      <button type="button" data-lang="id" lang="id">Bahasa Indonesia<span>Lanjutkan</span></button>
+      <button type="button" data-lang="en" lang="en">English<span>Continue</span></button>
+    </div>
+  </div>
+</div>
 <header>
   <div>
   <h1>DockSafe DB<button class="ver" id="verBadge" type="button" title="Lihat riwayat versi"><b id="verNum"></b><span id="verBuild"></span></button></h1>
   <p>Buat, backup, dan restore database Docker &middot; PostgreSQL / SQL Server &middot; isi form, download file .bat dan .env (password), jalankan <code style="background:#1f2937;color:#e5e7eb">install</code></p>
   </div>
+  <div class="tools">
   <nav class="nav" id="nav">
     <button class="on" data-view="viewBackup">Backup &amp; Restore</button>
     <button data-view="viewCreate">Buat Container</button>
   </nav>
+  <div class="nav" id="langSwitch" role="group" aria-label="Bahasa / Language" data-no-i18n>
+    <button type="button" data-lang="id" lang="id" title="Bahasa Indonesia">ID</button>
+    <button type="button" data-lang="en" lang="en" title="English">EN</button>
+  </div>
+  </div>
 </header>
 
 <main class="view on" id="viewBackup">
@@ -941,10 +971,304 @@ exit /b 0
 (function(){
   var $ = function(id){ return document.getElementById(id); };
 
+  // ===================== BAHASA =====================
+  // Teks asli ditulis dalam bahasa Indonesia. Tambahkan pasangan [Indonesia, English] di bawah.
+  var UI_EN = [
+    ["Lihat riwayat versi", "Show version history"],
+    ["Buat, backup, dan restore database Docker \u00b7 PostgreSQL / SQL Server \u00b7 isi form, download file .bat dan .env (password), jalankan", "Create, back up, and restore Docker databases \u00b7 PostgreSQL / SQL Server \u00b7 fill in the form, download the .bat and .env (password) files, then run"],
+    ["Buat Container", "Create Container"],
+    ["Konfigurasi", "Configuration"],
+    ["Jenis database", "Database type"],
+    ["Nama container", "Container name"],
+    ["Cek dengan", "Check with"],
+    ["Daftar database", "Databases"],
+    ["Pisahkan dengan spasi. Kosongkan = backup semua database.", "Separate with spaces. Leave empty to back up all databases."],
+    ["Kompresi backup", "Backup compression"],
+    ["Tidak (wajib untuk SQL Server Express)", "No (required for SQL Server Express)"],
+    ["Ya (Standard / Enterprise)", "Yes (Standard / Enterprise)"],
+    ["Lokasi sqlcmd di container", "sqlcmd path in the container"],
+    ["kosongkan = deteksi otomatis", "empty = detect automatically"],
+    ["Volume (opsional)", "Volumes (optional)"],
+    ["Docker volume", "Docker volumes"],
+    ["Di-backup sebagai .tar.gz. Kosongkan jika tidak perlu.", "Backed up as .tar.gz. Leave empty if not needed."],
+    ["Penyimpanan & jadwal", "Storage & schedule"],
+    ["Folder tujuan backup", "Backup folder"],
+    ["Simpan (hari)", "Keep for (days)"],
+    ["Jam jalan", "Run at"],
+    ["Nama task", "Task name"],
+    ["Nama file .bat", ".bat file name"],
+    ["Beri nama berbeda jika punya beberapa backup (misal backup-postgres, backup-sqlserver), dan bedakan juga nama task-nya.", "If you have several backups, give each file (for example backup-postgres, backup-sqlserver) and each task its own name."],
+    ["Cara pakai", "How to use"],
+    ["Salin", "Copy"],
+    ["dan", "and"],
+    [", lalu simpan", ", then save"],
+    ["keduanya di folder yang sama", "both in the same folder"],
+    ["dan tetap (misal", "that will not change (for example"],
+    ["). Jangan dipindah setelah di-install, karena Task Scheduler menunjuk ke lokasi file ini.", "). Do not move them after installing, because Task Scheduler points to this location."],
+    ["Tes manual: klik dua kali", "Test it manually: double-click"],
+    [", lalu cek folder", ", then check the folder"],
+    ["dan file", "and the file"],
+    ["Pasang jadwal: buka CMD dengan", "Install the schedule: open CMD with"],
+    [", masuk ke folder script, lalu jalankan", ", go to the script folder, then run"],
+    ["Tes task:", "Test the task:"],
+    ["Hapus jadwal:", "Remove the schedule:"],
+    ["Restore: lihat tab", "Restore: see the tab"],
+    ["Ubah konfigurasi: generate ulang dari halaman ini, atau edit bagian", "Change the configuration: generate the files again on this page, or edit the section"],
+    ["KONFIGURASI", "CONFIGURATION"],
+    ["di atas file .bat dengan Notepad. Password diubah di", "at the top of the .bat file in Notepad. Change the password in"],
+    ["Docker Desktop: task hanya jalan saat user sudah login dan Docker Desktop aktif. Aktifkan \"Start Docker Desktop when you sign in\". Jika jadwal terlewat karena PC mati, backup menyusul saat PC menyala dan menunggu Docker siap sampai sekitar 10 menit.", "Docker Desktop: the task only runs while you are signed in and Docker Desktop is running. Turn on \"Start Docker Desktop when you sign in\". If a run is missed because the PC was off, the backup runs once the PC is on and waits up to about 10 minutes for Docker."],
+    ["Container baru", "New container"],
+    ["Versi image", "Image version"],
+    ["Edisi SQL Server", "SQL Server edition"],
+    ["Developer (gratis, untuk development/testing)", "Developer (free, for development/testing)"],
+    ["Express (gratis, produksi, maks 10 GB per database)", "Express (free, production use, max 10 GB per database)"],
+    ["Standard (perlu lisensi)", "Standard (license required)"],
+    ["Enterprise (perlu lisensi)", "Enterprise (license required)"],
+    ["Port di host", "Host port"],
+    ["Akses port", "Port access"],
+    ["Hanya PC ini (lebih aman)", "This PC only (safer)"],
+    ["PC lain di jaringan juga", "Other PCs on the network too"],
+    ["Nama volume data", "Data volume name"],
+    ["Data database disimpan di volume ini, jadi tetap aman walau container dihapus.", "Database files are stored in this volume, so they survive if the container is removed."],
+    ["Restart otomatis", "Restart policy"],
+    ["tidak", "no"],
+    ["Batas RAM", "RAM limit"],
+    ["contoh: 4g", "example: 4g"],
+    ["Kosongkan batas RAM jika tidak dibatasi. SQL Server butuh minimal 2 GB.", "Leave empty for no RAM limit. SQL Server needs at least 2 GB."],
+    ["Zona waktu", "Time zone"],
+    ["Login & database awal", "Login & initial database"],
+    ["Buat password acak", "Generate password"],
+    ["Tampilkan", "Show"],
+    ["Sembunyikan", "Hide"],
+    ["Database awal", "Initial database"],
+    ["kosongkan jika tidak perlu", "leave empty if not needed"],
+    ["Pakai untuk backup \u2192", "Use for backup \u2192"],
+    ["Koneksi", "Connection"],
+    ["Cara 1, file .bat:", "Option 1, .bat file:"],
+    [", lalu klik dua kali. Script akan mengunduh image, membuat volume dan container, lalu menunggu sampai database siap", ", then double-click it. The script downloads the image, creates the volume and container, then waits until the database is ready"],
+    [", kemudian membuat database awal", ", then creates the initial database"],
+    ["Cara 2, Docker Compose:", "Option 2, Docker Compose:"],
+    ["simpan", "save"],
+    ["di satu folder, lalu jalankan", "in a folder, then run"],
+    ["di folder itu.", "in that folder."],
+    ["Cek container:", "Check the container:"],
+    [", lihat log:", ", view the log:"],
+    ["Klik", "Click"],
+    ["Pakai untuk backup", "Use for backup"],
+    ["supaya isian di halaman Backup & Restore otomatis disesuaikan dengan container ini.", "to fill in the Backup & Restore page with this container's details."],
+    ["Riwayat versi", "Version history"],
+    ["Disalin", "Copied"],
+    ["Isian backup sudah disesuaikan", "Backup form updated"],
+    ["Waktu sekarang: ", "Current time: "],
+    [" wajib diisi.", " is required."],
+    ["Password wajib diisi.", "Password is required."],
+    ["Password tidak boleh diawali tanda \"=\".", "The password cannot start with \"=\"."],
+    ["Password tidak boleh mengandung tanda kutip ganda (\").", "The password cannot contain double quotes (\")."],
+    ["Password mengandung spasi, pastikan tidak ada spasi di awal/akhir.", "The password contains a space. Make sure there are none at the start or end."],
+    ["Isian tidak boleh mengandung tanda kutip ganda (\").", "Fields cannot contain double quotes (\")."],
+    ["Nama container hanya boleh huruf, angka, _ . - dan diawali huruf/angka.", "Container names can only use letters, digits, _ . - and must start with a letter or digit."],
+    ["Nama volume hanya boleh huruf, angka, _ . -", "Volume names can only use letters, digits, _ . -"],
+    ["Port harus 1 sampai 65535.", "Port must be from 1 to 65535."],
+    ["Batas RAM ditulis seperti 512m atau 4g.", "Write the RAM limit like 512m or 4g."],
+    ["Password tidak boleh berisi spasi atau tanda kutip ganda (\").", "The password cannot contain spaces or double quotes (\")."],
+    ["Nama database sebaiknya hanya huruf, angka, dan _ (diawali huruf).", "Database names should only use letters, digits, and _ (starting with a letter)."],
+    ["User hanya boleh huruf, angka, dan _.", "User names can only use letters, digits, and _."],
+    ["Password SA minimal 8 karakter dan memuat 3 dari 4 jenis: huruf kecil, huruf besar, angka, simbol. Jika tidak, container SQL Server akan langsung mati.", "The SA password needs at least 8 characters and 3 of these 4 types: lowercase, uppercase, digits, symbols. Otherwise the SQL Server container stops right away."],
+    ["SQL Server butuh RAM minimal 2g.", "SQL Server needs at least 2g of RAM."],
+    [" (hanya untuk CPU x64/amd64)", " (x64/amd64 CPUs only)"],
+    ["Aplikasi terhubung ke localhost:", "Applications connect to localhost:"],
+    [". Jika port ", ". If port "],
+    [" sudah dipakai database lain di PC ini, pakai port lain, misalnya ", " is already used by another database on this PC, use a different one, for example "],
+    ["Login SQL Server selalu \"sa\". Password minimal 8 karakter, campuran huruf besar, kecil, angka, simbol.", "The SQL Server login is always \"sa\". Use at least 8 characters mixing uppercase, lowercase, digits, and symbols."],
+    ["Password untuk user di atas.", "Password for the user above."],
+    ["PostgreSQL 18 ke atas memakai lokasi data /var/lib/postgresql, berbeda dari versi lama.", "PostgreSQL 18 and later store data in /var/lib/postgresql, unlike older versions."],
+    ["Edisi Express tidak mendukung kompresi backup, jadi tombol \"Pakai untuk backup\" otomatis mematikan kompresi.", "Express does not support backup compression, so \"Use for backup\" turns compression off."],
+    ["Developer gratis tapi tidak boleh dipakai untuk produksi.", "Developer is free but cannot be used in production."],
+    ["Data ada di volume ", "Data is in the volume "],
+    [". Perintah docker rm tidak menghapus data, sedangkan docker volume rm menghapusnya.", ". docker rm keeps the data, while docker volume rm deletes it."],
+    ["PostgreSQL 17 (alpine, lebih kecil)", "PostgreSQL 17 (alpine, smaller)"],
+    ["PostgreSQL 16 (alpine, lebih kecil)", "PostgreSQL 16 (alpine, smaller)"]
+  ];
+  // Teks di dalam file hasil generator
+  var SCRIPT_EN = [
+    ["BACKUP + RESTORE OTOMATIS DOCKER", "AUTOMATIC DOCKER BACKUP + RESTORE"],
+    ["REM  Pemakaian:", "REM  Usage:"],
+    ["-> backup sekarang", "-> back up now"],
+    ["-> daftarkan ke Task Scheduler", "-> add to Task Scheduler"],
+    ["-> hapus dari Task Scheduler", "-> remove from Task Scheduler"],
+    ["-> tampilkan daftar file backup", "-> list backup files"],
+    ["restore FILE [TUJUAN]   -> restore file backup", "restore FILE [TARGET]   -> restore a backup file"],
+    ["-> dipakai jadwal, menunggu Docker siap", "-> used by the schedule, waits for Docker"],
+    ["-> tampilkan versi script", "-> show the script version"],
+    ["Restore mengenali jenis file dari ekstensinya:", "Restore detects the file type from its extension:"],
+    ["-> PostgreSQL per database (pg_restore)", "-> one PostgreSQL database (pg_restore)"],
+    ["-> PostgreSQL semua database (psql)", "-> all PostgreSQL databases (psql)"],
+    ["TUJUAN = nama database / volume. Jika kosong, diambil dari nama file.", "TARGET = database / volume name. If empty, taken from the file name."],
+    ["Sebelum menimpa, data yang ada dibackup dulu dengan awalan prerestore_", "Existing data is backed up first with the prefix prerestore_"],
+    ["REM  Dibuat    : ", "REM  Created   : "],
+    ["# Dibuat    : ", "# Created   : "],
+    ["= KONFIGURASI =", "= CONFIGURATION ="],
+    ["Jenis database: postgres atau mssql", "Database type: postgres or mssql"],
+    ["Nama container (cek dengan: docker ps)", "Container name (check with: docker ps)"],
+    ["REM User database", "REM Database user"],
+    ["Password TIDAK disimpan di sini, tetapi di file .env dengan nama yang sama", "The password is NOT stored here, but in an .env file with the same name"],
+    ["di folder yang sama. Isinya satu baris: DB_PASS=password", "in the same folder. It holds one line: DB_PASS=password"],
+    ["Daftar database, pisahkan dengan spasi.", "Databases, separated by spaces."],
+    ["Kosongkan untuk backup SEMUA database:", "Leave empty to back up ALL databases:"],
+    ["postgres : satu file .sql via pg_dumpall", "postgres : one .sql file via pg_dumpall"],
+    ["mssql    : satu file .bak per database user", "mssql    : one .bak file per user database"],
+    ["Khusus SQL Server: kompresi 1 = ya, 0 = tidak (Express wajib 0)", "SQL Server only: compression 1 = yes, 0 = no (Express must use 0)"],
+    ["Khusus SQL Server: lokasi sqlcmd di container, kosong = deteksi otomatis", "SQL Server only: sqlcmd path in the container, empty = detect automatically"],
+    ["Docker volume yang ikut di-backup, pisahkan spasi. Kosong = tidak ada.", "Docker volumes to back up, separated by spaces. Empty = none."],
+    ["REM Folder tujuan backup", "REM Backup folder"],
+    ["Simpan backup berapa hari, yang lebih lama dihapus", "Days to keep backups, older ones are deleted"],
+    ["Jadwal Task Scheduler (format HH:mm)", "Task Scheduler time (HH:mm format)"],
+    ["belum diisi di bagian KONFIGURASI.", "is not set in the CONFIGURATION section."],
+    ["DB_TYPE harus postgres atau mssql, sekarang:", "DB_TYPE must be postgres or mssql, current value:"],
+    ["===== Mulai backup", "===== Starting backup"],
+    ["Tidak ada satu pun backup yang berhasil dibuat.", "No backup was created."],
+    ["Backup lama TIDAK dihapus karena ada error.", "Old backups were NOT deleted because of an error."],
+    ["Menghapus backup lebih lama dari %RETENTION_DAYS% hari...", "Deleting backups older than %RETENTION_DAYS% days..."],
+    ["===== Backup SELESAI tanpa error =====", "===== Backup FINISHED without errors ====="],
+    ["===== Backup selesai DENGAN ERROR, cek log di atas =====", "===== Backup finished WITH ERRORS, check the log above ====="],
+    ["File backup tidak ditemukan:", "Backup file not found:"],
+    ["===== Mulai restore", "===== Starting restore"],
+    ["Jenis file tidak dikenali. Gunakan .dump, .sql, .bak, atau .tar.gz", "Unknown file type. Use .dump, .sql, .bak, or .tar.gz"],
+    ["echo Pemakaian: %~nx0 restore FILE [TUJUAN]", "echo Usage: %~nx0 restore FILE [TARGET]"],
+    ["FILE   = nama file di %BACKUP_DIR% atau path lengkap", "FILE   = file name in %BACKUP_DIR% or a full path"],
+    ["TUJUAN = nama database / volume, jika kosong diambil dari nama file", "TARGET = database / volume name, taken from the file name if empty"],
+    ["File backup tersedia, terbaru di atas:", "Available backup files, newest first:"],
+    ["akan DITIMPA dengan isi %RNAME%.", "will be OVERWRITTEN with the contents of %RNAME%."],
+    ["\"Database %TDB% di container", "\"Database %TDB% in container"],
+    ["Backup pengaman database %TDB% sebelum ditimpa...", "Safety backup of database %TDB% before overwriting..."],
+    ["Restore %RNAME% ke database", "Restoring %RNAME% to database"],
+    ["Gagal menghapus database lama. Masih ada aplikasi yang terkoneksi?", "Could not drop the old database. Is an application still connected?"],
+    ["Gagal membuat database %TDB%.", "Could not create database %TDB%."],
+    ["PERINGATAN: pg_restore melaporkan error. Cek detail di backup.log", "WARNING: pg_restore reported errors. See backup.log for details"],
+    ["SEMUA database di file %RNAME% akan dijalankan ke container %CONTAINER%. Sebaiknya dilakukan di container yang masih kosong.", "ALL databases in %RNAME% will be loaded into container %CONTAINER%. An empty container is recommended."],
+    ["Backup pengaman semua database sebelum restore...", "Safety backup of all databases before restoring..."],
+    ["Catatan: pesan seperti 'already exists' di log adalah wajar.", "Note: messages like 'already exists' in the log are normal."],
+    ["Baca nama logical file di dalam .bak, lalu arahkan ke file milik database tujuan", "Read the logical file names in the .bak, then map them to the target database files"],
+    ["Gagal membaca isi file backup. File rusak atau bukan backup SQL Server?", "Could not read the backup file. Is it damaged or not a SQL Server backup?"],
+    ["Volume %VOL% akan DIKOSONGKAN lalu diisi dari %RNAME%. Container yang memakai volume ini di-stop sementara.", "Volume %VOL% will be EMPTIED and then filled from %RNAME%. Containers using it are stopped temporarily."],
+    ["Backup pengaman volume %VOL% sebelum ditimpa...", "Safety backup of volume %VOL% before overwriting..."],
+    ["Restore %RNAME% ke volume", "Restoring %RNAME% to volume"],
+    ["===== Restore SELESAI tanpa error =====", "===== Restore FINISHED without errors ====="],
+    ["===== Restore selesai DENGAN ERROR, cek backup.log =====", "===== Restore finished WITH ERRORS, check backup.log ====="],
+    ["File %RNAME% tidak cocok dengan DB_TYPE=%DB_TYPE% di konfigurasi.", "File %RNAME% does not match DB_TYPE=%DB_TYPE% in the configuration."],
+    ["Nama tujuan tidak bisa ditebak dari nama file. Sebutkan manual: %~nx0 restore FILE TUJUAN", "The target name cannot be derived from the file name. Specify it: %~nx0 restore FILE TARGET"],
+    ["Backup pengaman gagal, restore DIBATALKAN. Data lama tidak diubah.", "Safety backup failed, restore CANCELLED. Existing data was not changed."],
+    ["Gagal menyalin file backup ke container.", "Could not copy the backup file to the container."],
+    ["Dump SEMUA database dengan pg_dumpall", "Dumping ALL databases with pg_dumpall"],
+    ["Dump database %DB%", "Dumping database %DB%"],
+    ["pg_dump %DB% gagal.", "pg_dump %DB% failed."],
+    ["pg_dumpall gagal.", "pg_dumpall failed."],
+    ["sqlcmd tidak ditemukan di container. Isi MSSQL_SQLCMD.", "sqlcmd was not found in the container. Set MSSQL_SQLCMD."],
+    ["Mengambil daftar semua database user ...", "Listing all user databases ..."],
+    ["\"Backup database %DB% ...\"", "\"Backing up database %DB% ...\""],
+    ["BACKUP DATABASE %DB% gagal.", "BACKUP DATABASE %DB% failed."],
+    ["Dari jadwal: tunggu Docker Desktop siap, maksimal sekitar 10 menit", "Scheduled runs: wait for Docker Desktop, up to about 10 minutes"],
+    ["\"ERROR: Docker tidak berjalan.\"", "\"ERROR: Docker is not running.\""],
+    ["File password tidak ditemukan:", "Password file not found:"],
+    ["Buat file itu dengan isi satu baris: DB_PASS=password", "Create it with one line: DB_PASS=password"],
+    ["DB_PASS belum diisi di %ENV_FILE%", "DB_PASS is not set in %ENV_FILE%"],
+    ["ada tetapi tidak running. Jalankan dengan:", "exists but is not running. Start it with:"],
+    ["Container %CONTAINER% tidak ditemukan. Container yang ada di Docker:", "Container %CONTAINER% was not found. Containers in Docker:"],
+    ["%1 = path di container, %2 = nama file tujuan", "%1 = path in the container, %2 = target file name"],
+    ["gagal menyalin %~2 dari container.", "could not copy %~2 from the container."],
+    ["\"Backup volume %VOLB% ...\"", "\"Backing up volume %VOLB% ...\""],
+    ["backup volume %VOLB% gagal.", "backup of volume %VOLB% failed."],
+    ["Ambil nama database/volume dari nama file: [prerestore_]AWALAN_NAMA_yyyyMMdd_HHmmss", "Get the database/volume name from the file name: [prerestore_]PREFIX_NAME_yyyyMMdd_HHmmss"],
+    ["echo  PERHATIAN:", "echo  WARNING:"],
+    ["Ketik YA untuk melanjutkan: ", "Type YES to continue: "],
+    ["\"%ANS%\"==\"YA\"", "\"%ANS%\"==\"YES\""],
+    ["Restore dibatalkan oleh user.", "Restore cancelled by the user."],
+    ["\"Stop container %~1 ...\"", "\"Stopping container %~1 ...\""],
+    ["\"Start container %%C ...\"", "\"Starting container %%C ...\""],
+    ["echo Dibuat %SCRIPT_CREATED%", "echo Created %SCRIPT_CREATED%"],
+    ["PERINGATAN: File password belum ada:", "WARNING: Password file does not exist yet:"],
+    ["Mendaftarkan task \"%TASK_NAME%\" setiap hari jam %TASK_TIME% ...", "Adding task \"%TASK_NAME%\" to run daily at %TASK_TIME% ..."],
+    ["GAGAL. Jalankan file ini dengan \"Run as administrator\".", "FAILED. Run this file with \"Run as administrator\"."],
+    ["Menyusul jika jadwal terlewat, dan tetap jalan saat laptop memakai baterai", "Catch up on missed runs, and run on battery power too"],
+    ["PERINGATAN: jadwal terpasang, tetapi pengaturan baterai dan jadwal susulan gagal diterapkan.", "WARNING: the schedule was added, but the battery and missed-run settings could not be applied."],
+    ["Berhasil. Tes sekarang dengan:", "Done. Test it now with:"],
+    ["= UMUM =", "= COMMON ="],
+    ["= VERSI =", "= VERSION ="],
+    ["# Password untuk ", "# Password for "],
+    [". Jangan dibagikan atau diunggah.", ". Do not share or upload it."],
+    ["Restore dijalankan MANUAL dari CMD (bukan dari Task Scheduler).", "Run restore MANUALLY from CMD (not from Task Scheduler)."],
+    ["Script akan minta konfirmasi: ketik YA.", "The script asks for confirmation: type YES."],
+    ["Sebelum menimpa, data lama otomatis dibackup dulu", "Existing data is backed up automatically first"],
+    ["dengan awalan prerestore_ di folder backup.", "with the prefix prerestore_ in the backup folder."],
+    ["1. Lihat daftar file backup yang tersedia", "1. List the available backup files"],
+    ["2. Restore ke database asal (nama diambil dari nama file)", "2. Restore to the original database (name taken from the file name)"],
+    ["2. Restore satu database (nama diambil dari nama file)", "2. Restore one database (name taken from the file name)"],
+    ["3. Restore ke database lain, misalnya untuk dicek dulu", "3. Restore to another database, for example to check it first"],
+    ["4. Restore semua database (file hasil pg_dumpall)", "4. Restore all databases (file made by pg_dumpall)"],
+    ["Restore docker volume (container pemakai volume di-stop sementara)", "Restore a docker volume (containers using it are stopped temporarily)"],
+    ["File di luar folder backup: pakai path lengkap", "Files outside the backup folder: use the full path"],
+    ["Kembalikan kondisi sebelum restore (pakai file prerestore_)", "Go back to the state before the restore (use the prerestore_ file)"],
+    ["E:\\Arsip\\", "E:\\Archive\\"],
+    ["BUAT CONTAINER ", "CREATE CONTAINER "],
+    ["Membuat volume %VOLUME%", "Creating volume %VOLUME%"],
+    ["Download image %IMAGE%", "Downloading image %IMAGE%"],
+    ["Membuat container %NAME%", "Creating container %NAME%"],
+    ["Menunggu database siap, bisa sampai 1-2 menit ...", "Waiting for the database, this can take 1-2 minutes ..."],
+    ["Membuat database %DB_NAME%", "Creating database %DB_NAME%"],
+    ["PERINGATAN: gagal membuat database %DB_NAME%.", "WARNING: could not create database %DB_NAME%."],
+    ["Container %NAME% SIAP", "Container %NAME% is READY"],
+    ["Docker tidak berjalan. Jalankan Docker Desktop dulu.", "Docker is not running. Start Docker Desktop first."],
+    ["Container %NAME% sudah ada. Ganti nama, atau hapus dulu dengan:", "Container %NAME% already exists. Use another name, or remove it first with:"],
+    ["Data di volume %VOLUME% tidak ikut terhapus.", "Data in volume %VOLUME% is not deleted."],
+    ["Gagal download image %IMAGE%. Cek koneksi internet.", "Could not download image %IMAGE%. Check your internet connection."],
+    ["Gagal membuat container. Port %PORT% mungkin sudah dipakai.", "Could not create the container. Port %PORT% may already be in use."],
+    ["Database belum siap setelah 3 menit. Cek log dengan:", "The database is not ready after 3 minutes. Check the log with:"],
+    ["Catatan: SQL Server tidak membuat database awal otomatis.", "Note: SQL Server does not create an initial database automatically."],
+    ["Setelah container jalan, buat dengan:", "Once the container is running, create it with:"],
+    ["psql dari dalam container", "psql from inside the container"],
+    ["sqlcmd dari dalam container", "sqlcmd from inside the container"],
+    ["PASSWORD_ANDA", "YOUR_PASSWORD"],
+    ["Opsi           : centang \"Trust server certificate\"", "Options        : tick \"Trust server certificate\""],
+    ["VB.NET lama (System.Data.SqlClient)", "Older VB.NET (System.Data.SqlClient)"],
+    ["Port hanya bisa diakses dari PC ini. Untuk PC lain, ubah \"Akses port\" lalu buat ulang container.", "This port is only reachable from this PC. For other PCs, change \"Port access\" and recreate the container."],
+    ["Dari PC lain di jaringan: ganti localhost dengan IP server ini,", "From other PCs on the network: replace localhost with this server's IP,"],
+    ["dan buka port ", "and open port "],
+    [" di Windows Firewall.", " in Windows Firewall."]
+  ];
+  var CHANGELOG_EN = {"1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var LANG = 'id', UI_MAP = {};
+  UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
+  SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
+  function T(x){ return LANG === 'en' && Object.prototype.hasOwnProperty.call(UI_MAP, x) ? UI_MAP[x] : x; }
+  function trScript(x){
+    if (LANG !== 'en') return x;
+    SCRIPT_EN.forEach(function(p){ x = x.split(p[0]).join(p[1]); });
+    return x;
+  }
+  var staticText = [], staticAttr = [];
+  (function(){
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())){
+      if (n.nodeValue.trim() && !n.parentElement.closest('script,style,pre,[data-no-i18n]')) staticText.push([n, n.nodeValue]);
+    }
+    ['placeholder', 'title'].forEach(function(a){
+      document.querySelectorAll('[' + a + ']').forEach(function(e){ staticAttr.push([e, a, e.getAttribute(a)]); });
+    });
+  })();
+  function applyStatic(){
+    document.documentElement.lang = LANG;
+    staticText.forEach(function(p){
+      var m = p[1].match(/^(\s*)([\s\S]*?)(\s*)$/);
+      p[0].nodeValue = m[1] + T(m[2].replace(/\s+/g, ' ')) + m[3];
+    });
+    staticAttr.forEach(function(p){ p[0].setAttribute(p[1], T(p[2])); });
+  }
+
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.8.0';
-  var GEN_BUILD   = '2026-12-22 15:37';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.9.0';
+  var GEN_BUILD   = '2026-12-22 15:48';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.9.0', '2026-12-22', 'Pilihan bahasa saat pertama dibuka, Bahasa Indonesia atau English, dan tombol ganti bahasa di header. Halaman dan semua file hasil generator mengikuti bahasa yang dipilih.'],
     ['1.8.0', '2026-12-22', 'Password backup dipisah dari .bat ke file .env dengan nama yang sama, misalnya docksafe-backup.env. Kedua file harus berada di folder yang sama.'],
     ['1.7.0', '2026-12-22', 'Nama baru: DockSafe DB. Backup lama hanya dihapus jika backup baru berhasil. Jadwal menyusul jika terlewat, tetap jalan saat memakai baterai, dan menunggu Docker siap. Port database bawaan hanya untuk PC ini. Batas RAM terisi otomatis.'],
     ['1.6.0', '2026-11-06', 'Info versi dan waktu build di halaman. File yang di-generate mencatat versi generator dan waktu dibuat. Versi tercatat di backup.log, ada perintah baru "version".'],
@@ -968,12 +1292,16 @@ exit /b 0
   $('verNum').textContent = 'v' + GEN_VERSION;
   $('verBuild').textContent = 'build ' + GEN_BUILD;
   $('footVer').textContent = 'DockSafe DB v' + GEN_VERSION + ' \u00b7 build ' + GEN_BUILD + ' WIB';
+  function renderChangelog(){
+  $('changelogTable').innerHTML = '';
   CHANGELOG.forEach(function(c){
+    if (LANG === 'en') c = [c[0], c[1], CHANGELOG_EN[c[0]] || c[2]];
     var tr = document.createElement('tr');
     c.forEach(function(x, i){ var td = document.createElement('td'); td.textContent = i === 0 ? 'v' + x : x; tr.appendChild(td); });
     $('changelogTable').appendChild(tr);
   });
-  function tickNow(){ $('footNow').textContent = 'Waktu sekarang: ' + nowStamp(); }
+  }
+  function tickNow(){ $('footNow').textContent = T('Waktu sekarang: ') + nowStamp(); }
   tickNow(); setInterval(tickNow, 1000);
   $('verBadge').addEventListener('click', function(){
     var d = $('changelog'); d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'});
@@ -1000,7 +1328,7 @@ exit /b 0
 
   function envName(){ return fileName().replace(/\.bat$/, '.env'); }
   function buildEnv(){
-    return '# Password untuk ' + fileName() + '. Jangan dibagikan atau diunggah.\nDB_PASS=' + $('DB_PASS').value + '\n';
+    return trScript('# Password untuk ') + fileName() + trScript('. Jangan dibagikan atau diunggah.') + '\nDB_PASS=' + $('DB_PASS').value + '\n';
   }
 
   function buildBat(){
@@ -1020,7 +1348,7 @@ exit /b 0
       TASK_NAME: v('TASK_NAME'),
       TASK_TIME: v('TASK_TIME')
     };
-    var out = batText;
+    var out = trScript(batText);
     Object.keys(vals).forEach(function(k){
       out = out.split('{{' + k + '}}').join(vals[k]);
     });
@@ -1068,19 +1396,19 @@ exit /b 0
     L.push('');
     L.push('REM Kembalikan kondisi sebelum restore (pakai file prerestore_)');
     L.push(f + ' restore prerestore_' + c + '_' + db + '_' + ts + (dbType === 'mssql' ? '.bak' : '.dump'));
-    return L.join('\n') + '\n';
+    return trScript(L.join('\n')) + '\n';
   }
 
   function validate(){
     var msgs = [];
     ['CONTAINER','DB_USER','BACKUP_DIR','RETENTION_DAYS','TASK_NAME','TASK_TIME'].forEach(function(k){
-      if (!v(k)) msgs.push(k + ' wajib diisi.');
+      if (!v(k)) msgs.push(k + T(' wajib diisi.'));
     });
-    if (!$('DB_PASS').value) msgs.push('Password wajib diisi.');
-    if (/^=/.test($('DB_PASS').value)) msgs.push('Password tidak boleh diawali tanda "=".');
-    if (/"/.test($('DB_PASS').value)) msgs.push('Password tidak boleh mengandung tanda kutip ganda (").');
-    if (/[\s]/.test($('DB_PASS').value)) msgs.push('Password mengandung spasi, pastikan tidak ada spasi di awal/akhir.');
-    if (/"/.test(v('BACKUP_DIR') + v('CONTAINER') + v('TASK_NAME'))) msgs.push('Isian tidak boleh mengandung tanda kutip ganda (").');
+    if (!$('DB_PASS').value) msgs.push(T('Password wajib diisi.'));
+    if (/^=/.test($('DB_PASS').value)) msgs.push(T('Password tidak boleh diawali tanda "=".'));
+    if (/"/.test($('DB_PASS').value)) msgs.push(T('Password tidak boleh mengandung tanda kutip ganda (").'));
+    if (/[\s]/.test($('DB_PASS').value)) msgs.push(T('Password mengandung spasi, pastikan tidak ada spasi di awal/akhir.'));
+    if (/"/.test(v('BACKUP_DIR') + v('CONTAINER') + v('TASK_NAME'))) msgs.push(T('Isian tidak boleh mengandung tanda kutip ganda (").'));
     var w = $('warn');
     w.innerHTML = msgs.join('<br>');
     w.classList.toggle('show', msgs.length > 0);
@@ -1162,7 +1490,7 @@ exit /b 0
       });
       render();
       showView('viewBackup');
-      toast('Isian backup sudah disesuaikan');
+      toast(T('Isian backup sudah disesuaikan'));
     }
   };
 
@@ -1170,10 +1498,10 @@ exit /b 0
     b.addEventListener('click', function(){
       var text = $(b.dataset.copy).textContent;
       (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
-        .then(function(){ toast('Disalin'); })
+        .then(function(){ toast(T('Disalin')); })
         .catch(function(){
           var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-          ta.select(); document.execCommand('copy'); ta.remove(); toast('Disalin');
+          ta.select(); document.execCommand('copy'); ta.remove(); toast(T('Disalin'));
         });
     });
   });
@@ -1199,7 +1527,7 @@ exit /b 0
     var sel = $('C_VERSION'), keep = sel.value;
     sel.innerHTML = '';
     cVersions[cType].forEach(function(x){
-      var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; sel.appendChild(o);
+      var o = document.createElement('option'); o.value = x[0]; o.textContent = T(x[1]); sel.appendChild(o);
     });
     sel.value = cVersions[cType].some(function(x){ return x[0] === keep; }) ? keep : cDefaults[cType].ver;
   }
@@ -1360,7 +1688,7 @@ exit /b 0
     L.push('echo     docker logs %NAME%');
     L.push('pause');
     L.push('exit /b 1');
-    return L.join('\n') + '\n';
+    return trScript(L.join('\n')) + '\n';
   }
 
   function yq(s){ return "'" + String(s).replace(/'/g, "''").replace(/\$/g, '$$$$') + "'"; }
@@ -1399,7 +1727,7 @@ exit /b 0
       L.push('# Setelah container jalan, buat dengan:');
       L.push('# docker exec -it ' + name + ' /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -Q "CREATE DATABASE [' + cv('C_DB') + ']"');
     }
-    return L.join('\n') + '\n';
+    return trScript(L.join('\n')) + '\n';
   }
 
   function cBuildConn(){
@@ -1444,27 +1772,27 @@ exit /b 0
       L.push('# Dari PC lain di jaringan: ganti localhost dengan IP server ini,');
       L.push('# dan buka port ' + port + ' di Windows Firewall.');
     }
-    return L.join('\n') + '\n';
+    return trScript(L.join('\n')) + '\n';
   }
 
   function cValidate(){
     var msgs = [], pass = $('C_PASS').value;
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(cv('C_NAME'))) msgs.push('Nama container hanya boleh huruf, angka, _ . - dan diawali huruf/angka.');
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(cv('C_VOLUME'))) msgs.push('Nama volume hanya boleh huruf, angka, _ . -');
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(cv('C_NAME'))) msgs.push(T('Nama container hanya boleh huruf, angka, _ . - dan diawali huruf/angka.'));
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(cv('C_VOLUME'))) msgs.push(T('Nama volume hanya boleh huruf, angka, _ . -'));
     var port = parseInt(cv('C_PORT'), 10);
-    if (!(port >= 1 && port <= 65535)) msgs.push('Port harus 1 sampai 65535.');
-    if (cv('C_MEMORY') && !/^\d+(\.\d+)?[mgMG]$/.test(cv('C_MEMORY'))) msgs.push('Batas RAM ditulis seperti 512m atau 4g.');
-    if (!pass) msgs.push('Password wajib diisi.');
-    if (/["\s]/.test(pass)) msgs.push('Password tidak boleh berisi spasi atau tanda kutip ganda (").');
-    if (cv('C_DB') && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cv('C_DB'))) msgs.push('Nama database sebaiknya hanya huruf, angka, dan _ (diawali huruf).');
-    if (cType === 'postgres' && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cUser())) msgs.push('User hanya boleh huruf, angka, dan _.');
+    if (!(port >= 1 && port <= 65535)) msgs.push(T('Port harus 1 sampai 65535.'));
+    if (cv('C_MEMORY') && !/^\d+(\.\d+)?[mgMG]$/.test(cv('C_MEMORY'))) msgs.push(T('Batas RAM ditulis seperti 512m atau 4g.'));
+    if (!pass) msgs.push(T('Password wajib diisi.'));
+    if (/["\s]/.test(pass)) msgs.push(T('Password tidak boleh berisi spasi atau tanda kutip ganda (").'));
+    if (cv('C_DB') && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cv('C_DB'))) msgs.push(T('Nama database sebaiknya hanya huruf, angka, dan _ (diawali huruf).'));
+    if (cType === 'postgres' && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cUser())) msgs.push(T('User hanya boleh huruf, angka, dan _.'));
     if (cType === 'mssql' && pass){
       var cats = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter(function(r){ return r.test(pass); }).length;
-      if (pass.length < 8 || cats < 3) msgs.push('Password SA minimal 8 karakter dan memuat 3 dari 4 jenis: huruf kecil, huruf besar, angka, simbol. Jika tidak, container SQL Server akan langsung mati.');
+      if (pass.length < 8 || cats < 3) msgs.push(T('Password SA minimal 8 karakter dan memuat 3 dari 4 jenis: huruf kecil, huruf besar, angka, simbol. Jika tidak, container SQL Server akan langsung mati.'));
     }
     if (cType === 'mssql' && cv('C_MEMORY')){
       var mm = cv('C_MEMORY').toLowerCase(), mb = parseFloat(mm) * (mm.slice(-1) === 'g' ? 1024 : 1);
-      if (mb < 2048) msgs.push('SQL Server butuh RAM minimal 2g.');
+      if (mb < 2048) msgs.push(T('SQL Server butuh RAM minimal 2g.'));
     }
     var w = $('cWarn');
     w.innerHTML = msgs.join('<br>');
@@ -1476,12 +1804,12 @@ exit /b 0
     document.body.classList.toggle('c-is-mssql', cType === 'mssql');
     $('C_USER').disabled = cType === 'mssql';
     if (cType === 'mssql') $('C_USER').value = 'sa';
-    $('cImageHint').textContent = 'Image: ' + cImage() + (cType === 'mssql' ? ' (hanya untuk CPU x64/amd64)' : '');
-    $('cPortHint').textContent = 'Aplikasi terhubung ke localhost:' + (cv('C_PORT') || '?') +
-      '. Jika port ' + cInnerPort() + ' sudah dipakai database lain di PC ini, pakai port lain, misalnya ' + (cType === 'postgres' ? '5433' : '1434') + '.';
+    $('cImageHint').textContent = 'Image: ' + cImage() + (cType === 'mssql' ? T(' (hanya untuk CPU x64/amd64)') : '');
+    $('cPortHint').textContent = T('Aplikasi terhubung ke localhost:') + (cv('C_PORT') || '?') +
+      T('. Jika port ') + cInnerPort() + T(' sudah dipakai database lain di PC ini, pakai port lain, misalnya ') + (cType === 'postgres' ? '5433' : '1434') + '.';
     $('cPassHint').textContent = cType === 'mssql'
-      ? 'Login SQL Server selalu "sa". Password minimal 8 karakter, campuran huruf besar, kecil, angka, simbol.'
-      : 'Password untuk user di atas.';
+      ? T('Login SQL Server selalu "sa". Password minimal 8 karakter, campuran huruf besar, kecil, angka, simbol.')
+      : T('Password untuk user di atas.');
     $('cOutBat').textContent = cBuildBat();
     $('cOutCompose').textContent = cBuildCompose();
     $('cOutConn').textContent = cBuildConn();
@@ -1492,12 +1820,12 @@ exit /b 0
     document.querySelectorAll('.c-db-step').forEach(function(x){ x.style.display = (cType === 'mssql' && cv('C_DB')) ? '' : 'none'; });
     var notes = [];
     if (cType === 'postgres' && parseInt(cv('C_VERSION'), 10) >= 18)
-      notes.push('PostgreSQL 18 ke atas memakai lokasi data /var/lib/postgresql, berbeda dari versi lama.');
+      notes.push(T('PostgreSQL 18 ke atas memakai lokasi data /var/lib/postgresql, berbeda dari versi lama.'));
     if (cType === 'mssql'){
-      notes.push('Edisi Express tidak mendukung kompresi backup, jadi tombol "Pakai untuk backup" otomatis mematikan kompresi.');
-      notes.push('Developer gratis tapi tidak boleh dipakai untuk produksi.');
+      notes.push(T('Edisi Express tidak mendukung kompresi backup, jadi tombol "Pakai untuk backup" otomatis mematikan kompresi.'));
+      notes.push(T('Developer gratis tapi tidak boleh dipakai untuk produksi.'));
     }
-    notes.push('Data ada di volume ' + cv('C_VOLUME') + '. Perintah docker rm tidak menghapus data, sedangkan docker volume rm menghapusnya.');
+    notes.push(T('Data ada di volume ') + cv('C_VOLUME') + T('. Perintah docker rm tidak menghapus data, sedangkan docker volume rm menghapusnya.'));
     $('cgNotes').textContent = notes.join(' ');
     cValidate();
   }
@@ -1529,12 +1857,12 @@ exit /b 0
   });
 
   $('cGenPass').addEventListener('click', function(){
-    $('C_PASS').value = cRandomPass(); $('C_PASS').type = 'text'; $('cShowPass').textContent = 'Sembunyikan'; cRender();
+    $('C_PASS').value = cRandomPass(); $('C_PASS').type = 'text'; $('cShowPass').textContent = T('Sembunyikan'); cRender();
   });
   $('cShowPass').addEventListener('click', function(){
     var show = $('C_PASS').type === 'password';
     $('C_PASS').type = show ? 'text' : 'password';
-    this.textContent = show ? 'Sembunyikan' : 'Tampilkan';
+    this.textContent = show ? T('Sembunyikan') : T('Tampilkan');
   });
 
   $('cDlBat').addEventListener('click', function(){ if (cValidate()) download(cFileName(), cBuildBat()); });
@@ -1550,11 +1878,35 @@ exit /b 0
     });
   });
 
-  cFillVersions();
-  $('C_PASS').value = cRandomPass();
-  cRender();
+  // ===================== PILIH BAHASA =====================
+  function setLang(l){
+    LANG = l === 'en' ? 'en' : 'id';
+    applyStatic();
+    renderChangelog();
+    tickNow();
+    cFillVersions();
+    cRender();
+    render();
+    $('cShowPass').textContent = $('C_PASS').type === 'text' ? T('Sembunyikan') : T('Tampilkan');
+    document.querySelectorAll('#langSwitch button').forEach(function(b){
+      b.classList.toggle('on', b.dataset.lang === LANG);
+      b.setAttribute('aria-pressed', b.dataset.lang === LANG);
+    });
+  }
+  function chooseLang(l){
+    try { localStorage.setItem('docksafe-lang', l); } catch (e) {}
+    document.body.classList.remove('choosing');
+    setLang(l);
+  }
+  document.querySelectorAll('[data-lang]').forEach(function(b){
+    b.addEventListener('click', function(){ chooseLang(b.dataset.lang); });
+  });
 
-  render();
+  $('C_PASS').value = cRandomPass();
+  var saved = (location.search.match(/[?&]lang=(id|en)\b/) || [])[1];
+  if (!saved) try { saved = localStorage.getItem('docksafe-lang'); } catch (e) {}
+  if (saved !== 'id' && saved !== 'en') document.body.classList.add('choosing');
+  setLang(saved);
 })();
 </script>
 </body>
