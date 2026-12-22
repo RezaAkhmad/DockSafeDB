@@ -65,6 +65,7 @@
   details.changelog td:nth-child(2){white-space:nowrap}
   .c-mssql-only{display:none}
   body.c-is-mssql .c-mssql-only{display:block}
+  .mem{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px}
   .pw{position:relative}
   .pw input{padding-right:38px}
   .pw.two input{padding-right:70px}
@@ -264,18 +265,22 @@
       <input id="C_VOLUME" value="pgdata">
       <div class="hint">Data database disimpan di volume ini, jadi tetap aman walau container dihapus.</div>
 
-      <div class="row">
-        <div>
-          <label for="C_RESTART">Restart otomatis</label>
-          <select id="C_RESTART">
-            <option value="unless-stopped">unless-stopped</option>
-            <option value="always">always</option>
-            <option value="no">tidak</option>
-          </select>
-        </div>
-        <div><label for="C_MEMORY">Batas RAM</label><input id="C_MEMORY" value="512m" placeholder="contoh: 4g"></div>
+      <label for="C_MEMORY">Batas RAM maksimal</label>
+      <div class="mem">
+        <input id="C_MEMORY" value="512" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="tanpa batas" aria-describedby="cMemHint">
+        <select id="C_MEM_UNIT" aria-label="MB / GB">
+          <option value="m">MB</option>
+          <option value="g">GB</option>
+        </select>
       </div>
-      <div class="hint">Kosongkan batas RAM jika tidak dibatasi. SQL Server butuh minimal 2 GB.</div>
+      <div class="hint" id="cMemHint"></div>
+
+      <label for="C_RESTART">Restart otomatis</label>
+      <select id="C_RESTART">
+        <option value="unless-stopped">unless-stopped</option>
+        <option value="always">always</option>
+        <option value="no">tidak</option>
+      </select>
 
       <label for="C_TZ">Zona waktu</label>
       <select id="C_TZ">
@@ -1039,9 +1044,14 @@ exit /b 0
     ["Data database disimpan di volume ini, jadi tetap aman walau container dihapus.", "Database files are stored in this volume, so they survive if the container is removed."],
     ["Restart otomatis", "Restart policy"],
     ["tidak", "no"],
-    ["Batas RAM", "RAM limit"],
-    ["contoh: 4g", "example: 4g"],
-    ["Kosongkan batas RAM jika tidak dibatasi. SQL Server butuh minimal 2 GB.", "Leave empty for no RAM limit. SQL Server needs at least 2 GB."],
+    ["Batas RAM maksimal", "Maximum RAM"],
+    ["tanpa batas", "no limit"],
+    ["Kosong berarti container boleh memakai semua RAM yang tersedia untuk Docker.", "Empty means the container can use all RAM available to Docker."],
+    ["Container memakai RAM paling banyak ", "The container can use at most "],
+    [" Minimal 2 GB (2048 MB) untuk SQL Server.", " SQL Server needs at least 2 GB (2048 MB)."],
+    [" Minimal 128 MB untuk PostgreSQL.", " PostgreSQL needs at least 128 MB."],
+    [" Kosongkan jika tidak ingin dibatasi.", " Leave empty for no limit."],
+    [" Angkanya sangat besar, cek lagi satuannya.", " That is a very large value, check the unit."],
     ["Zona waktu", "Time zone"],
     ["Login & database awal", "Login & initial database"],
     ["Buat password acak", "Generate password"],
@@ -1076,12 +1086,12 @@ exit /b 0
     ["Nama container hanya boleh huruf, angka, _ . - dan diawali huruf/angka.", "Container names can only use letters, digits, _ . - and must start with a letter or digit."],
     ["Nama volume hanya boleh huruf, angka, _ . -", "Volume names can only use letters, digits, _ . -"],
     ["Port harus 1 sampai 65535.", "Port must be from 1 to 65535."],
-    ["Batas RAM ditulis seperti 512m atau 4g.", "Write the RAM limit like 512m or 4g."],
+    ["Batas RAM untuk PostgreSQL minimal 128 MB.", "The RAM limit for PostgreSQL must be at least 128 MB."],
     ["Password tidak boleh berisi spasi atau tanda kutip ganda (\").", "The password cannot contain spaces or double quotes (\")."],
     ["Nama database sebaiknya hanya huruf, angka, dan _ (diawali huruf).", "Database names should only use letters, digits, and _ (starting with a letter)."],
     ["User hanya boleh huruf, angka, dan _.", "User names can only use letters, digits, and _."],
     ["Password SA minimal 8 karakter dan memuat 3 dari 4 jenis: huruf kecil, huruf besar, angka, simbol. Jika tidak, container SQL Server akan langsung mati.", "The SA password needs at least 8 characters and 3 of these 4 types: lowercase, uppercase, digits, symbols. Otherwise the SQL Server container stops right away."],
-    ["SQL Server butuh RAM minimal 2g.", "SQL Server needs at least 2g of RAM."],
+    ["Batas RAM untuk SQL Server minimal 2 GB (2048 MB).", "The RAM limit for SQL Server must be at least 2 GB (2048 MB)."],
     [" (hanya untuk CPU x64/amd64)", " (x64/amd64 CPUs only)"],
     ["Aplikasi terhubung ke localhost:", "Applications connect to localhost:"],
     [". Jika port ", ". If port "],
@@ -1242,7 +1252,7 @@ exit /b 0
     ["dan buka port ", "and open port "],
     [" di Windows Firewall.", " in Windows Firewall."]
   ];
-  var CHANGELOG_EN = {"1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -1272,9 +1282,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.9.1';
-  var GEN_BUILD   = '2026-12-22 15:53';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.9.2';
+  var GEN_BUILD   = '2026-12-22 16:00';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.9.2', '2026-12-22', 'Batas RAM hanya menerima angka, dengan pilihan satuan MB atau GB dan keterangan yang mengikuti isian.'],
     ['1.9.1', '2026-12-22', 'Ikon mata untuk menampilkan password dan ikon buat password acak sekarang ada di dalam kolom password.'],
     ['1.9.0', '2026-12-22', 'Pilihan bahasa saat pertama dibuka, Bahasa Indonesia atau English, dan tombol ganti bahasa di header. Halaman dan semua file hasil generator mengikuti bahasa yang dipilih.'],
     ['1.8.0', '2026-12-22', 'Password backup dipisah dari .bat ke file .env dengan nama yang sama, misalnya docksafe-backup.env. Kedua file harus berada di folder yang sama.'],
@@ -1524,12 +1535,16 @@ exit /b 0
     mssql: [['2022-latest','SQL Server 2022'],['2025-latest','SQL Server 2025'],['2019-latest','SQL Server 2019']]
   };
   var cDefaults = {
-    postgres: {C_NAME:'postgres', C_PORT:'5432', C_USER:'postgres', C_VOLUME:'pgdata', C_MEMORY:'512m', ver:'17'},
-    mssql:    {C_NAME:'sqlserver', C_PORT:'1433', C_USER:'sa', C_VOLUME:'mssqldata', C_MEMORY:'2g', ver:'2022-latest'}
+    postgres: {C_NAME:'postgres', C_PORT:'5432', C_USER:'postgres', C_VOLUME:'pgdata', C_MEMORY:'512', C_MEM_UNIT:'m', ver:'17'},
+    mssql:    {C_NAME:'sqlserver', C_PORT:'1433', C_USER:'sa', C_VOLUME:'mssqldata', C_MEMORY:'2', C_MEM_UNIT:'g', ver:'2022-latest'}
   };
-  var cFields = ['C_VERSION','C_PID','C_COLLATION','C_NAME','C_PORT','C_BIND','C_VOLUME','C_RESTART','C_MEMORY','C_TZ','C_USER','C_PASS','C_DB'];
+  var cFields = ['C_VERSION','C_PID','C_COLLATION','C_NAME','C_PORT','C_BIND','C_VOLUME','C_RESTART','C_MEMORY','C_MEM_UNIT','C_TZ','C_USER','C_PASS','C_DB'];
 
   function cv(id){ return ($(id).value || '').trim(); }
+
+  // hasil: '' (tanpa batas), '512m', atau '2g'
+  function cMem(){ var n = cv('C_MEMORY').replace(/\D/g, ''); return n ? parseInt(n, 10) + cv('C_MEM_UNIT') : ''; }
+  function cMemMb(){ return parseInt(cMem(), 10) * (cv('C_MEM_UNIT') === 'g' ? 1024 : 1); }
 
   function cFillVersions(){
     var sel = $('C_VERSION'), keep = sel.value;
@@ -1613,7 +1628,7 @@ exit /b 0
     L.push('echo [3/4] Membuat container %NAME% ...');
     var run = ['docker run -d --name %NAME% --restart ' + cv('C_RESTART')];
     run.push('-p ' + cBind() + '%PORT%:' + cInnerPort());
-    if (cv('C_MEMORY')) run.push('--memory ' + cv('C_MEMORY'));
+    if (cMem()) run.push('--memory ' + cMem());
     cEnv().forEach(function(e){
       var val = e[0] === 'POSTGRES_PASSWORD' || e[0] === 'MSSQL_SA_PASSWORD' ? '%DB_PASS%' :
                 e[0] === 'POSTGRES_USER' ? '%DB_USER%' : e[0] === 'POSTGRES_DB' ? '%DB_NAME%' : e[1];
@@ -1717,7 +1732,7 @@ exit /b 0
     cEnv().forEach(function(e){ L.push('      ' + e[0] + ': ' + yq(e[1])); });
     L.push('    volumes:');
     L.push('      - ' + cv('C_VOLUME') + ':' + cMount());
-    if (cv('C_MEMORY')) L.push('    mem_limit: ' + cv('C_MEMORY'));
+    if (cMem()) L.push('    mem_limit: ' + cMem());
     if (cType === 'postgres'){
       L.push('    healthcheck:');
       L.push('      test: ["CMD-SHELL", "pg_isready -U ' + cUser() + '"]');
@@ -1789,7 +1804,6 @@ exit /b 0
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(cv('C_VOLUME'))) msgs.push(T('Nama volume hanya boleh huruf, angka, _ . -'));
     var port = parseInt(cv('C_PORT'), 10);
     if (!(port >= 1 && port <= 65535)) msgs.push(T('Port harus 1 sampai 65535.'));
-    if (cv('C_MEMORY') && !/^\d+(\.\d+)?[mgMG]$/.test(cv('C_MEMORY'))) msgs.push(T('Batas RAM ditulis seperti 512m atau 4g.'));
     if (!pass) msgs.push(T('Password wajib diisi.'));
     if (/["\s]/.test(pass)) msgs.push(T('Password tidak boleh berisi spasi atau tanda kutip ganda (").'));
     if (cv('C_DB') && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cv('C_DB'))) msgs.push(T('Nama database sebaiknya hanya huruf, angka, dan _ (diawali huruf).'));
@@ -1798,9 +1812,9 @@ exit /b 0
       var cats = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter(function(r){ return r.test(pass); }).length;
       if (pass.length < 8 || cats < 3) msgs.push(T('Password SA minimal 8 karakter dan memuat 3 dari 4 jenis: huruf kecil, huruf besar, angka, simbol. Jika tidak, container SQL Server akan langsung mati.'));
     }
-    if (cType === 'mssql' && cv('C_MEMORY')){
-      var mm = cv('C_MEMORY').toLowerCase(), mb = parseFloat(mm) * (mm.slice(-1) === 'g' ? 1024 : 1);
-      if (mb < 2048) msgs.push(T('SQL Server butuh RAM minimal 2g.'));
+    if (cMem()){
+      if (cType === 'mssql' && cMemMb() < 2048) msgs.push(T('Batas RAM untuk SQL Server minimal 2 GB (2048 MB).'));
+      if (cType === 'postgres' && cMemMb() < 128) msgs.push(T('Batas RAM untuk PostgreSQL minimal 128 MB.'));
     }
     var w = $('cWarn');
     w.innerHTML = msgs.join('<br>');
@@ -1815,6 +1829,11 @@ exit /b 0
     $('cImageHint').textContent = 'Image: ' + cImage() + (cType === 'mssql' ? T(' (hanya untuk CPU x64/amd64)') : '');
     $('cPortHint').textContent = T('Aplikasi terhubung ke localhost:') + (cv('C_PORT') || '?') +
       T('. Jika port ') + cInnerPort() + T(' sudah dipakai database lain di PC ini, pakai port lain, misalnya ') + (cType === 'postgres' ? '5433' : '1434') + '.';
+    $('cMemHint').textContent = !cMem() ? T('Kosong berarti container boleh memakai semua RAM yang tersedia untuk Docker.')
+      : T('Container memakai RAM paling banyak ') + parseInt(cMem(), 10) + (cv('C_MEM_UNIT') === 'g' ? ' GB.' : ' MB.') +
+        (cMemMb() > 65536 ? T(' Angkanya sangat besar, cek lagi satuannya.')
+          : cType === 'mssql' ? T(' Minimal 2 GB (2048 MB) untuk SQL Server.') : T(' Minimal 128 MB untuk PostgreSQL.')) +
+        T(' Kosongkan jika tidak ingin dibatasi.');
     $('cPassHint').textContent = cType === 'mssql'
       ? T('Login SQL Server selalu "sa". Password minimal 8 karakter, campuran huruf besar, kecil, angka, simbol.')
       : T('Password untuk user di atas.');
@@ -1848,6 +1867,12 @@ exit /b 0
     return out.join('');
   }
 
+  // hanya angka: huruf, titik, minus, dan teks tempelan lain dibuang
+  $('C_MEMORY').addEventListener('input', function(){
+    var bersih = this.value.replace(/\D/g, '');
+    if (bersih !== this.value) this.value = bersih;
+  });
+
   cFields.forEach(function(id){ $(id).addEventListener('input', cRender); $(id).addEventListener('change', cRender); });
 
   $('cType').addEventListener('click', function(e){
@@ -1858,7 +1883,10 @@ exit /b 0
       ['C_NAME','C_PORT','C_USER','C_VOLUME'].forEach(function(k){
         if (!cv(k) || cv(k) === cDefaults[prev][k]) $(k).value = cDefaults[cType][k];
       });
-      if (cv('C_MEMORY') === cDefaults[prev].C_MEMORY) $('C_MEMORY').value = cDefaults[cType].C_MEMORY;
+      if (cv('C_MEMORY') === cDefaults[prev].C_MEMORY && cv('C_MEM_UNIT') === cDefaults[prev].C_MEM_UNIT){
+        $('C_MEMORY').value = cDefaults[cType].C_MEMORY;
+        $('C_MEM_UNIT').value = cDefaults[cType].C_MEM_UNIT;
+      }
       cFillVersions();
     }
     cRender();
