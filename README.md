@@ -6,6 +6,7 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
 
 - Tampilan dan file hasil generator dalam Bahasa Indonesia atau English
 - Membuat container lewat file `.bat` atau `docker-compose.yml`
+- Menjalankan hasil publish aplikasi .NET (Kestrel) di Docker, atau langsung di Windows tanpa Docker
 - Backup database dan Docker volume, dengan jadwal Task Scheduler
 - Restore dengan konfirmasi dan backup pengaman otomatis
 - Backup lama hanya dihapus jika backup baru berhasil
@@ -13,6 +14,7 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
 ## Kebutuhan
 
 - Windows dengan Docker Desktop
+- Khusus aplikasi .NET tanpa Docker: ASP.NET Core Runtime x64 sesuai versi aplikasi
 - Browser untuk membuka `docksafe-db.html`
 
 ## Cara pakai
@@ -30,4 +32,4 @@ Panduan restore ada di [docksafe-readme-restore.txt](docksafe-readme-restore.txt
 
 ## Keamanan
 
-Password backup disimpan di `docksafe-backup.env`, terpisah dari script. File `create-*.bat` dan `docker-compose.yml` hasil generator masih memuat password. Semuanya teks biasa, jadi jangan unggah file-file itu ke repositori atau folder yang tersinkron ke cloud.
+Password aplikasi .NET disimpan di `app-*.env`. Password backup disimpan di `docksafe-backup.env`, terpisah dari script. File `create-*.bat` dan `docker-compose.yml` hasil generator masih memuat password. Semuanya teks biasa, jadi jangan unggah file-file itu ke repositori atau folder yang tersinkron ke cloud.
