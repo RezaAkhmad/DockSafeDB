@@ -4,64 +4,71 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DockSafe DB</title>
+<meta name="description" content="Generator file .bat dan docker-compose.yml untuk membuat, mem-backup, dan me-restore database PostgreSQL dan SQL Server di Docker pada Windows.">
 <style>
   :root{
-    --bg:#f4f5f7; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e3e6ec;
+    --bg:#f4f5f7; --card:#fff; --ink:#1d2330; --muted:#586174; --line:#e3e6ec; --field:#7d8799;
     --accent:#1f6feb; --accent-ink:#fff; --code:#0f1720; --code-ink:#d6e2f0; --ok:#1a7f37;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:Segoe UI,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+  body{margin:0;font-family:Segoe UI,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:.875rem;line-height:1.5}
   header{background:#111827;color:#fff;padding:22px 28px}
-  header h1{margin:0;font-size:20px;font-weight:600}
-  header p{margin:4px 0 0;color:#aab3c2;font-size:13px}
-  main{max-width:1200px;margin:0 auto;padding:24px;display:grid;grid-template-columns:420px minmax(0,1fr);gap:20px}
-  @media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+  header h1{margin:0;font-size:1.25rem;font-weight:600}
+  header p{margin:4px 0 0;color:#aab3c2;font-size:.8125rem}
+  .view{max-width:1200px;margin:0 auto;padding:24px;display:grid;grid-template-columns:420px minmax(0,1fr);gap:20px}
+  @media (max-width:900px){.view{grid-template-columns:minmax(0,1fr)}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
-  .card h2{margin:0 0 12px;font-size:15px;font-weight:600}
+  .card h2{margin:0 0 12px;font-size:.9375rem;font-weight:600}
   fieldset{border:0;padding:0;margin:0 0 14px}
-  legend{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
-  label{display:block;font-size:13px;font-weight:500;margin:10px 0 4px}
-  .hint{font-size:12px;color:var(--muted);margin-top:3px}
-  input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
-  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+  legend{font-size:.6875rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
+  label,.lbl{display:block;font-size:.8125rem;font-weight:500;margin:10px 0 4px}
+  .hint{font-size:.75rem;color:var(--muted);margin-top:3px}
+  input,select{width:100%;padding:8px 10px;border:1px solid var(--field);border-radius:6px;font:inherit;background:#fff}
+  input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+  [aria-invalid="true"]{border:2px solid #b42318;padding-block:7px}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .seg{display:flex;border:1px solid var(--field);border-radius:6px;overflow:hidden}
   .seg button{flex:1;border:0;background:#fff;padding:8px;font:inherit;cursor:pointer}
-  .seg button.on{background:var(--accent);color:var(--accent-ink)}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
   .mssql-only{display:none}
   body.is-mssql .mssql-only{display:block}
   .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-  .btn{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:6px;font:inherit;cursor:pointer}
+  .btn{border:1px solid var(--field);background:#fff;padding:8px 14px;border-radius:6px;font:inherit;cursor:pointer}
   .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
   .btn:hover{filter:brightness(.96)}
-  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
-  .tabs button{border:0;background:none;padding:8px 12px;font:inherit;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
-  .tabs button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
-  pre{margin:0;background:var(--code);color:var(--code-ink);padding:14px 16px;border-radius:8px;overflow:auto;font:12.5px/1.55 Consolas,Menlo,monospace;max-height:520px;white-space:pre}
+  .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .tabs button{flex:none;position:relative;border:0;background:none;padding:8px 12px;font:inherit;cursor:pointer;color:var(--muted)}
+  .tabs button[aria-selected="true"]{color:var(--ink)}
+  .tabs button[aria-selected="true"]::after{content:"";position:absolute;inset:auto 0 0;border-bottom:3px solid var(--accent)}
+  .seg button:focus-visible,.tabs button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+  pre:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  pre{margin:0;background:var(--code);color:var(--code-ink);padding:14px 16px;border-radius:8px;overflow:auto;font:.7813rem/1.55 Consolas,Menlo,monospace;max-height:520px;white-space:pre}
   .pane{display:none}.pane.on{display:block}
   ol{padding-left:20px;margin:0}
   ol li{margin-bottom:10px}
-  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:12.5px}
+  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:.7812rem}
+  pre code{background:none;padding:0;border-radius:0;font:inherit}
   .toast{position:fixed;bottom:20px;right:20px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.show{opacity:1}
-  .warn{background:#fff8e6;border:1px solid #f0d58a;color:#7a5600;padding:8px 10px;border-radius:6px;font-size:12.5px;margin-top:10px;display:none}
+  .warn{background:#fff8e6;border:1px solid #f0d58a;color:#7a5600;padding:8px 10px;border-radius:6px;font-size:.7812rem;margin-top:10px;display:none}
   .warn.show{display:block}
   .warn.info{background:#eef5ff;border-color:#b9d3fb;color:#1d4f91}
   header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .nav{display:flex;gap:4px;background:#1f2937;padding:4px;border-radius:8px}
   .nav button{border:0;background:none;color:#cbd5e1;padding:7px 14px;border-radius:6px;font:inherit;cursor:pointer}
-  .nav button.on{background:#fff;color:#111827;font-weight:600}
+  .nav button:is([aria-current],[aria-pressed="true"]){background:#fff;color:#111827;font-weight:600}
   .view{display:none}.view.on{display:grid}
-  .ver{display:inline-flex;align-items:center;gap:6px;margin-left:10px;vertical-align:middle;font-size:11.5px;font-weight:500;background:#1f2937;color:#cbd5e1;padding:3px 9px;border-radius:999px;cursor:pointer;border:0;font-family:inherit}
+  .title{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+  .ver{display:inline-flex;align-items:center;gap:6px;min-height:24px;font-size:.7188rem;font-weight:500;background:#1f2937;color:#cbd5e1;padding:3px 9px;border-radius:999px;cursor:pointer;border:0;font-family:inherit}
   .ver b{color:#fff;font-weight:600}
   .ver:hover{background:#273244}
-  footer{max-width:1200px;margin:0 auto;padding:0 24px 28px;color:var(--muted);font-size:12.5px}
+  footer{max-width:1200px;margin:0 auto;padding:0 24px 28px;color:var(--muted);font-size:.7812rem}
   footer .bar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:14px}
   details.changelog{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px}
   details.changelog summary{cursor:pointer;font-weight:600;color:var(--ink)}
   details.changelog table{border-collapse:collapse;width:100%;margin-top:10px}
-  details.changelog td{padding:6px 10px 6px 0;border-top:1px solid var(--line);vertical-align:top}
-  details.changelog td:first-child{white-space:nowrap;font-weight:600;color:var(--ink)}
+  details.changelog :is(th,td){text-align:left;padding:6px 10px 6px 0;border-top:1px solid var(--line);vertical-align:top}
+  details.changelog th{white-space:nowrap;font-weight:600;color:var(--ink)}
   details.changelog td:nth-child(2){white-space:nowrap}
   .c-mssql-only{display:none}
   body.c-is-mssql .c-mssql-only{display:block}
@@ -80,22 +87,30 @@
   .pw button.shown .slash{display:inline}
   .tools{display:flex;gap:10px;flex-wrap:wrap}
   .gate{display:none}
-  body.choosing > header,body.choosing > main,body.choosing > footer{display:none !important}
+  body.choosing > header,body.choosing > .view,body.choosing > footer{display:none !important}
   body.choosing{background:#111827}
   body.choosing .gate{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;color:#fff}
   .gate > div{width:100%;max-width:460px}
-  .gate h1{margin:0;font-size:28px;font-weight:600}
-  .gate p{margin:8px 0 24px;color:#aab3c2;font-size:15px}
+  .gate h1{margin:0;font-size:1.75rem;font-weight:600}
+  .gate p{margin:8px 0 24px;color:#aab3c2;font-size:.9375rem}
   .gate .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media (max-width:460px){.gate .choices{grid-template-columns:1fr}}
-  .gate button{border:1px solid #374151;background:#1f2937;color:#fff;border-radius:10px;padding:18px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
-  .gate button span{display:block;margin-top:4px;font-size:13px;font-weight:400;color:#aab3c2}
+  .gate button{border:1px solid #374151;background:#1f2937;color:#fff;border-radius:10px;padding:18px;font:inherit;font-size:1rem;font-weight:600;text-align:left;cursor:pointer}
+  .gate button span{display:block;margin-top:4px;font-size:.8125rem;font-weight:400;color:#aab3c2}
   .gate button:hover{background:#273244;border-color:var(--accent)}
   .gate button:focus-visible,.nav button:focus-visible{outline:2px solid #7db0ff;outline-offset:2px}
+  @media (pointer:coarse){
+    input,select{font-size:1rem}
+    input,select,.btn,.seg button,.tabs button,.nav button{min-height:48px}
+  }
+  /* mode kontras tinggi Windows menghapus warna latar, jadi pilihan aktif diberi warna sistem */
+  @media (forced-colors:active){
+    .seg button[aria-pressed="true"],.nav button:is([aria-current],[aria-pressed="true"]){forced-color-adjust:none;background:SelectedItem;color:SelectedItemText}
+  }
 </style>
 </head>
 <body>
-<div class="gate" data-no-i18n>
+<main class="gate" data-no-i18n>
   <div>
     <h1>DockSafe DB</h1>
     <p>Pilih bahasa<br><span lang="en">Choose your language</span></p>
@@ -104,17 +119,17 @@
       <button type="button" data-lang="en" lang="en">English<span>Continue</span></button>
     </div>
   </div>
-</div>
+</main>
 <header>
   <div>
-  <h1>DockSafe DB<button class="ver" id="verBadge" type="button" title="Lihat riwayat versi"><b id="verNum"></b><span id="verBuild"></span></button></h1>
+  <div class="title"><h1 id="pageTitle" tabindex="-1">DockSafe DB</h1><button class="ver" id="verBadge" type="button" title="Lihat riwayat versi"><b id="verNum"></b><span id="verBuild"></span></button></div>
   <p>Buat, backup, dan restore database Docker &middot; PostgreSQL / SQL Server &middot; isi form, download file .bat dan .env (password), jalankan <code style="background:#1f2937;color:#e5e7eb">install</code></p>
   </div>
   <div class="tools">
-  <nav class="nav" id="nav">
-    <button class="on" data-view="viewBackup">Backup &amp; Restore</button>
-    <button data-view="viewCreate">Buat Container</button>
-    <button data-view="viewApp">Aplikasi .NET</button>
+  <nav class="nav" id="nav" aria-label="Menu">
+    <button type="button" aria-current="page" data-view="viewBackup">Backup &amp; Restore</button>
+    <button type="button" data-view="viewCreate">Buat Container</button>
+    <button type="button" data-view="viewApp">Aplikasi .NET</button>
   </nav>
   <div class="nav" id="langSwitch" role="group" aria-label="Bahasa / Language" data-no-i18n>
     <button type="button" data-lang="id" lang="id" title="Bahasa Indonesia">ID</button>
@@ -129,24 +144,24 @@
 
     <fieldset>
       <legend>Database</legend>
-      <label>Jenis database</label>
-      <div class="seg" id="dbType">
-        <button type="button" data-v="postgres" class="on">PostgreSQL</button>
-        <button type="button" data-v="mssql">SQL Server</button>
+      <span class="lbl" id="dbTypeLabel">Jenis database</span>
+      <div class="seg" id="dbType" role="group" aria-labelledby="dbTypeLabel">
+        <button type="button" data-v="postgres" aria-pressed="true">PostgreSQL</button>
+        <button type="button" data-v="mssql" aria-pressed="false">SQL Server</button>
       </div>
 
       <label for="CONTAINER">Nama container</label>
-      <input id="CONTAINER" value="postgres">
-      <div class="hint">Cek dengan <code>docker ps</code></div>
+      <input id="CONTAINER" required aria-describedby="h_CONTAINER" value="postgres">
+      <div class="hint" id="h_CONTAINER">Cek dengan <code>docker ps</code></div>
 
       <div class="row">
-        <div><label for="DB_USER">User</label><input id="DB_USER" value="postgres"></div>
-        <div><label for="DB_PASS">Password</label><div class="pw"><input id="DB_PASS" type="password" value="postgres" autocomplete="off"><span class="icons"><button type="button" class="eye" data-for="DB_PASS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.500 4.500-5.700 6.500-9.500 6.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div></div>
+        <div><label for="DB_USER">User</label><input id="DB_USER" required value="postgres"></div>
+        <div><label for="DB_PASS">Password</label><div class="pw"><input id="DB_PASS" required type="password" value="postgres" autocomplete="off"><span class="icons"><button type="button" class="eye" data-for="DB_PASS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.500 4.500-5.700 6.500-9.500 6.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div></div>
       </div>
 
       <label for="DB_NAMES">Daftar database</label>
-      <input id="DB_NAMES" value="express_db" placeholder="db1 db2 db3">
-      <div class="hint">Pisahkan dengan spasi. Kosongkan = backup semua database.</div>
+      <input id="DB_NAMES" aria-describedby="h_DB_NAMES" value="express_db" placeholder="db1 db2 db3">
+      <div class="hint" id="h_DB_NAMES">Pisahkan dengan spasi. Kosongkan = backup semua database.</div>
 
       <div class="mssql-only">
         <label for="MSSQL_COMPRESSION">Kompresi backup</label>
@@ -162,46 +177,46 @@
     <fieldset>
       <legend>Volume (opsional)</legend>
       <label for="VOLUMES">Docker volume</label>
-      <input id="VOLUMES" placeholder="pgdata uploads">
-      <div class="hint">Di-backup sebagai .tar.gz. Kosongkan jika tidak perlu.</div>
+      <input id="VOLUMES" aria-describedby="h_VOLUMES" placeholder="pgdata uploads">
+      <div class="hint" id="h_VOLUMES">Di-backup sebagai .tar.gz. Kosongkan jika tidak perlu.</div>
     </fieldset>
 
     <fieldset>
       <legend>Penyimpanan &amp; jadwal</legend>
       <label for="BACKUP_DIR">Folder tujuan backup</label>
-      <input id="BACKUP_DIR" value="D:\Backup\Docker">
+      <input id="BACKUP_DIR" required value="D:\Backup\Docker">
       <div class="row">
-        <div><label for="RETENTION_DAYS">Simpan (hari)</label><input id="RETENTION_DAYS" type="number" min="1" value="14"></div>
-        <div><label for="TASK_TIME">Jam jalan</label><input id="TASK_TIME" type="time" value="02:00"></div>
+        <div><label for="RETENTION_DAYS">Simpan (hari)</label><input id="RETENTION_DAYS" required type="number" min="1" value="14"></div>
+        <div><label for="TASK_TIME">Jam jalan</label><input id="TASK_TIME" required type="time" value="02:00"></div>
       </div>
       <label for="TASK_NAME">Nama task</label>
-      <input id="TASK_NAME" value="DockSafeBackup">
+      <input id="TASK_NAME" required value="DockSafeBackup">
       <label for="FILE_NAME">Nama file .bat</label>
-      <input id="FILE_NAME" value="docksafe-backup">
-      <div class="hint">Beri nama berbeda jika punya beberapa backup (misal backup-postgres, backup-sqlserver), dan bedakan juga nama task-nya.</div>
+      <input id="FILE_NAME" aria-describedby="h_FILE_NAME" value="docksafe-backup">
+      <div class="hint" id="h_FILE_NAME">Beri nama berbeda jika punya beberapa backup (misal backup-postgres, backup-sqlserver), dan bedakan juga nama task-nya.</div>
     </fieldset>
 
-    <div class="warn" id="warn"></div>
-
     <div class="actions">
-      <button class="btn primary" id="dlBat">Download .bat</button>
-      <button class="btn" id="dlEnv">Download .env</button>
+      <button type="button" class="btn primary" id="dlBat">Download .bat</button>
+      <button type="button" class="btn" id="dlEnv">Download .env</button>
     </div>
+
+    <div role="status"><div class="warn" id="warn"></div></div>
   </section>
 
   <section class="card">
-    <div class="tabs" id="tabs">
-      <button class="on" data-p="pBat" id="tabBat">docksafe-backup.bat</button>
-      <button data-p="pGuide">Cara pakai</button>
-      <button data-p="pRestore">Restore</button>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Hasil">
+      <button type="button" role="tab" id="tabBat" data-p="pBat" aria-selected="true">docksafe-backup.bat</button>
+      <button type="button" role="tab" id="tab_pGuide" data-p="pGuide" aria-selected="false" tabindex="-1">Cara pakai</button>
+      <button type="button" role="tab" id="tab_pRestore" data-p="pRestore" aria-selected="false" tabindex="-1">Restore</button>
     </div>
 
-    <div class="pane on" id="pBat">
-      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="outBat">Salin</button></div>
-      <pre id="outBat"></pre>
+    <div class="pane on" id="pBat" role="tabpanel" aria-labelledby="tabBat">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="outBat">Salin</button></div>
+      <pre role="region" aria-labelledby="tabBat" tabindex="0"><code id="outBat"></code></pre>
     </div>
 
-    <div class="pane" id="pGuide">
+    <div class="pane" id="pGuide" role="tabpanel" aria-labelledby="tab_pGuide" tabindex="0">
       <ol>
         <li>Download <code class="gFile"></code> dan <code class="gEnv"></code>, lalu simpan <b>keduanya di folder yang sama</b> dan tetap (misal <code>D:\Scripts\Backup</code>). Jangan dipindah setelah di-install, karena Task Scheduler menunjuk ke lokasi file ini.</li>
         <li>Tes manual: klik dua kali <code class="gFile"></code>, lalu cek folder <code id="gDir"></code> dan file <code>backup.log</code>.</li>
@@ -214,9 +229,9 @@
       <p class="hint" style="margin-top:14px">Docker Desktop: task hanya jalan saat user sudah login dan Docker Desktop aktif. Aktifkan "Start Docker Desktop when you sign in". Jika jadwal terlewat karena PC mati, backup menyusul saat PC menyala dan menunggu Docker siap sampai sekitar 10 menit.</p>
     </div>
 
-    <div class="pane" id="pRestore">
-      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="outRestore">Salin</button></div>
-      <pre id="outRestore"></pre>
+    <div class="pane" id="pRestore" role="tabpanel" aria-labelledby="tab_pRestore">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="outRestore">Salin</button></div>
+      <pre role="region" aria-labelledby="tab_pRestore" tabindex="0"><code id="outRestore"></code></pre>
     </div>
   </section>
 </main>
@@ -227,14 +242,14 @@
 
     <fieldset>
       <legend>Database</legend>
-      <label>Jenis database</label>
-      <div class="seg" id="cType">
-        <button type="button" data-v="postgres" class="on">PostgreSQL</button>
-        <button type="button" data-v="mssql">SQL Server</button>
+      <span class="lbl" id="cTypeLabel">Jenis database</span>
+      <div class="seg" id="cType" role="group" aria-labelledby="cTypeLabel">
+        <button type="button" data-v="postgres" aria-pressed="true">PostgreSQL</button>
+        <button type="button" data-v="mssql" aria-pressed="false">SQL Server</button>
       </div>
 
       <label for="C_VERSION">Versi image</label>
-      <select id="C_VERSION"></select>
+      <select id="C_VERSION" aria-describedby="cImageHint"></select>
       <div class="hint" id="cImageHint"></div>
 
       <div class="c-mssql-only">
@@ -253,8 +268,8 @@
     <fieldset>
       <legend>Container</legend>
       <div class="row">
-        <div><label for="C_NAME">Nama container</label><input id="C_NAME" value="postgres"></div>
-        <div><label for="C_PORT">Port di host</label><input id="C_PORT" type="number" min="1" max="65535" value="5432"></div>
+        <div><label for="C_NAME">Nama container</label><input id="C_NAME" required value="postgres"></div>
+        <div><label for="C_PORT">Port di host</label><input id="C_PORT" required aria-describedby="cPortHint" type="number" min="1" max="65535" value="5432"></div>
       </div>
       <div class="hint" id="cPortHint"></div>
       <label for="C_BIND">Akses port</label>
@@ -264,8 +279,8 @@
       </select>
 
       <label for="C_VOLUME">Nama volume data</label>
-      <input id="C_VOLUME" value="pgdata">
-      <div class="hint">Data database disimpan di volume ini, jadi tetap aman walau container dihapus.</div>
+      <input id="C_VOLUME" required aria-describedby="h_C_VOLUME" value="pgdata">
+      <div class="hint" id="h_C_VOLUME">Data database disimpan di volume ini, jadi tetap aman walau container dihapus.</div>
 
       <label for="C_MEMORY">Batas RAM maksimal</label>
       <div class="mem">
@@ -297,7 +312,7 @@
       <legend>Login &amp; database awal</legend>
       <div>
         <div><label for="C_USER">User</label><input id="C_USER" value="postgres"></div>
-        <div><label for="C_PASS">Password</label><div class="pw two"><input id="C_PASS" type="password" value="" autocomplete="new-password"><span class="icons"><button type="button" id="cGenPass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.300-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.300 4L20 15"/><path d="M20 20v-5h-5"/></svg></button><button type="button" class="eye" data-for="C_PASS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.500 4.500-5.700 6.500-9.500 6.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div></div>
+        <div><label for="C_PASS">Password</label><div class="pw two"><input id="C_PASS" required aria-describedby="cPassHint" type="password" value="" autocomplete="new-password"><span class="icons"><button type="button" id="cGenPass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.300-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.300 4L20 15"/><path d="M20 20v-5h-5"/></svg></button><button type="button" class="eye" data-for="C_PASS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.500 4.500-5.700 6.500-9.500 6.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div></div>
       </div>
       <div class="hint" id="cPassHint"></div>
 
@@ -305,39 +320,39 @@
       <input id="C_DB" value="express_db" placeholder="kosongkan jika tidak perlu">
     </fieldset>
 
-    <div class="warn" id="cWarn"></div>
-
     <div class="actions">
-      <button class="btn primary" id="cDlBat">Download .bat</button>
-      <button class="btn" id="cDlCompose">Download docker-compose.yml</button>
-      <button class="btn" id="cUseBackup">Pakai untuk backup &rarr;</button>
+      <button type="button" class="btn primary" id="cDlBat">Download .bat</button>
+      <button type="button" class="btn" id="cDlCompose">Download docker-compose.yml</button>
+      <button type="button" class="btn" id="cUseBackup">Pakai untuk backup &rarr;</button>
     </div>
+
+    <div role="status"><div class="warn" id="cWarn"></div></div>
   </section>
 
   <section class="card">
-    <div class="tabs">
-      <button class="on" data-p="cpBat" id="cTabBat">create.bat</button>
-      <button data-p="cpCompose">docker-compose.yml</button>
-      <button data-p="cpConn">Koneksi</button>
-      <button data-p="cpGuide">Cara pakai</button>
+    <div class="tabs" role="tablist" aria-label="Hasil">
+      <button type="button" role="tab" id="cTabBat" data-p="cpBat" aria-selected="true">create.bat</button>
+      <button type="button" role="tab" id="tab_cpCompose" data-p="cpCompose" aria-selected="false" tabindex="-1">docker-compose.yml</button>
+      <button type="button" role="tab" id="tab_cpConn" data-p="cpConn" aria-selected="false" tabindex="-1">Koneksi</button>
+      <button type="button" role="tab" id="tab_cpGuide" data-p="cpGuide" aria-selected="false" tabindex="-1">Cara pakai</button>
     </div>
 
-    <div class="pane on" id="cpBat">
-      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="cOutBat">Salin</button></div>
-      <pre id="cOutBat"></pre>
+    <div class="pane on" id="cpBat" role="tabpanel" aria-labelledby="cTabBat">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="cOutBat">Salin</button></div>
+      <pre role="region" aria-labelledby="cTabBat" tabindex="0"><code id="cOutBat"></code></pre>
     </div>
 
-    <div class="pane" id="cpCompose">
-      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="cOutCompose">Salin</button></div>
-      <pre id="cOutCompose"></pre>
+    <div class="pane" id="cpCompose" role="tabpanel" aria-labelledby="tab_cpCompose">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="cOutCompose">Salin</button></div>
+      <pre role="region" aria-labelledby="tab_cpCompose" tabindex="0"><code id="cOutCompose"></code></pre>
     </div>
 
-    <div class="pane" id="cpConn">
-      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="cOutConn">Salin</button></div>
-      <pre id="cOutConn"></pre>
+    <div class="pane" id="cpConn" role="tabpanel" aria-labelledby="tab_cpConn">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="cOutConn">Salin</button></div>
+      <pre role="region" aria-labelledby="tab_cpConn" tabindex="0"><code id="cOutConn"></code></pre>
     </div>
 
-    <div class="pane" id="cpGuide">
+    <div class="pane" id="cpGuide" role="tabpanel" aria-labelledby="tab_cpGuide" tabindex="0">
       <ol>
         <li><b>Cara 1, file .bat:</b> download <code id="cgFile"></code>, lalu klik dua kali. Script akan mengunduh image, membuat volume dan container, lalu menunggu sampai database siap<span class="c-db-step">, kemudian membuat database awal</span>.</li>
         <li><b>Cara 2, Docker Compose:</b> simpan <code>docker-compose.yml</code> di satu folder, lalu jalankan <code>docker compose up -d</code> di folder itu.</li>
@@ -354,10 +369,10 @@
     <h2>Aplikasi .NET (Kestrel)</h2>
 
     <fieldset>
-      <legend>Cara menjalankan</legend>
-      <div class="seg" id="aMode">
-        <button type="button" data-v="docker" class="on">Dengan Docker</button>
-        <button type="button" data-v="windows">Tanpa Docker</button>
+      <legend id="aModeLabel">Cara menjalankan</legend>
+      <div class="seg" id="aMode" role="group" aria-labelledby="aModeLabel" aria-describedby="aModeHint">
+        <button type="button" data-v="docker" aria-pressed="true">Dengan Docker</button>
+        <button type="button" data-v="windows" aria-pressed="false">Tanpa Docker</button>
       </div>
       <div class="hint" id="aModeHint"></div>
     </fieldset>
@@ -365,10 +380,10 @@
     <fieldset>
       <legend>Hasil publish</legend>
       <label for="A_DIR">Folder hasil publish</label>
-      <input id="A_DIR" value="C:\apps\myapp\publish">
-      <div class="hint">Isi folder ini dibuat dengan <code>dotnet publish -c Release</code> atau Publish di Visual Studio.</div>
+      <input id="A_DIR" required aria-describedby="h_A_DIR" value="C:\apps\myapp\publish">
+      <div class="hint" id="h_A_DIR">Isi folder ini dibuat dengan <code>dotnet publish -c Release</code> atau Publish di Visual Studio.</div>
       <div class="row">
-        <div><label for="A_DLL">File .dll utama</label><input id="A_DLL" value="MyApp.dll"></div>
+        <div><label for="A_DLL">File .dll utama</label><input id="A_DLL" required aria-describedby="h_A_DLL" value="MyApp.dll"></div>
         <div><label for="A_VERSION">Versi .NET</label>
         <select id="A_VERSION">
           <option value="10.0">.NET 10 (LTS)</option>
@@ -377,14 +392,14 @@
           <option value="8.0">.NET 8 (tidak didukung lagi)</option>
         </select></div>
       </div>
-      <div class="hint">Besar kecil huruf nama .dll harus sama persis. Aplikasi .NET Framework 4.x tidak bisa memakai menu ini.</div>
+      <div class="hint" id="h_A_DLL">Besar kecil huruf nama .dll harus sama persis. Aplikasi .NET Framework 4.x tidak bisa memakai menu ini.</div>
     </fieldset>
 
     <fieldset>
       <legend>Aplikasi</legend>
       <div class="row">
-        <div><label for="A_NAME">Nama aplikasi</label><input id="A_NAME" value="myapp"></div>
-        <div><label for="A_PORT">Port di PC ini</label><input id="A_PORT" type="number" min="1" max="65535" value="8080"></div>
+        <div><label for="A_NAME">Nama aplikasi</label><input id="A_NAME" required value="myapp"></div>
+        <div><label for="A_PORT">Port di PC ini</label><input id="A_PORT" required type="number" min="1" max="65535" value="8080"></div>
       </div>
       <label for="A_BIND">Akses port</label>
       <select id="A_BIND">
@@ -398,7 +413,7 @@
         <option value="Development">Development</option>
       </select>
       <label for="A_DATA">Folder data di dalam aplikasi</label>
-      <input id="A_DATA" placeholder="kosongkan jika tidak perlu">
+      <input id="A_DATA" aria-describedby="aDataHint" placeholder="kosongkan jika tidak perlu">
       <div class="hint" id="aDataHint"></div>
       <div class="a-docker">
         <label for="A_MEMORY">Batas RAM maksimal</label>
@@ -440,46 +455,46 @@
           <option value="pc">Terpasang langsung di PC ini</option>
           <option value="server">Server lain</option>
         </select>
-        <div id="aDbContainerBox"><label for="A_DB_CONTAINER">Nama container database</label><input id="A_DB_CONTAINER" value="postgres"></div>
-        <div id="aDbHostBox"><label for="A_DB_HOST">Alamat server</label><input id="A_DB_HOST" placeholder="192.168.1.10"></div>
-        <div id="aDbPortBox"><label for="A_DB_PORT">Port database</label><input id="A_DB_PORT" type="number" min="1" max="65535" value="5432"></div>
-        <label for="A_DB_NAME">Nama database</label><input id="A_DB_NAME" value="express_db">
-        <label for="A_DB_USER">User</label><input id="A_DB_USER" value="postgres">
-        <label for="A_DB_PASS">Password</label><div class="pw"><input id="A_DB_PASS" type="password" value="" autocomplete="off"><span class="icons"><button type="button" class="eye" data-for="A_DB_PASS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.500 4.500-5.700 6.500-9.500 6.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div>
-        <label for="A_CS">Nama connection string</label><input id="A_CS" value="DefaultConnection">
-        <div class="hint">Harus sama dengan nama di <code>appsettings.json</code>. Nilai dari sini menggantikan yang ada di file itu.</div>
+        <div id="aDbContainerBox"><label for="A_DB_CONTAINER">Nama container database</label><input id="A_DB_CONTAINER" required value="postgres"></div>
+        <div id="aDbHostBox"><label for="A_DB_HOST">Alamat server</label><input id="A_DB_HOST" required placeholder="192.168.1.10"></div>
+        <div id="aDbPortBox"><label for="A_DB_PORT">Port database</label><input id="A_DB_PORT" required type="number" min="1" max="65535" value="5432"></div>
+        <label for="A_DB_NAME">Nama database</label><input id="A_DB_NAME" required value="express_db">
+        <label for="A_DB_USER">User</label><input id="A_DB_USER" required value="postgres">
+        <label for="A_DB_PASS">Password</label><div class="pw"><input id="A_DB_PASS" required type="password" value="" autocomplete="off"><span class="icons"><button type="button" class="eye" data-for="A_DB_PASS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.500 4.500-5.700 6.500-9.500 6.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div>
+        <label for="A_CS">Nama connection string</label><input id="A_CS" required aria-describedby="h_A_CS" value="DefaultConnection">
+        <div class="hint" id="h_A_CS">Harus sama dengan nama di <code>appsettings.json</code>. Nilai dari sini menggantikan yang ada di file itu.</div>
       </div>
     </fieldset>
 
-    <div class="warn" id="aWarn"></div>
-
     <div class="actions">
-      <button class="btn primary" id="aDlBat">Download .bat</button>
-      <button class="btn primary" id="aDlEnv">Download .env</button>
-      <button class="btn a-docker" id="aDlCompose">Download docker-compose.yml</button>
+      <button type="button" class="btn primary" id="aDlBat">Download .bat</button>
+      <button type="button" class="btn primary" id="aDlEnv">Download .env</button>
+      <button type="button" class="btn a-docker" id="aDlCompose">Download docker-compose.yml</button>
     </div>
+
+    <div role="status"><div class="warn" id="aWarn"></div></div>
   </section>
 
   <section class="card">
-    <div class="tabs" id="aTabs">
-      <button class="on" data-p="apBat" id="aTabBat">app.bat</button>
-      <button data-p="apEnv" id="aTabEnv">app.env</button>
-      <button data-p="apCompose" class="a-docker" id="aTabCompose">docker-compose.yml</button>
-      <button data-p="apGuide">Cara pakai</button>
+    <div class="tabs" id="aTabs" role="tablist" aria-label="Hasil">
+      <button type="button" role="tab" id="aTabBat" data-p="apBat" aria-selected="true">app.bat</button>
+      <button type="button" role="tab" id="aTabEnv" data-p="apEnv" aria-selected="false" tabindex="-1">app.env</button>
+      <button type="button" role="tab" id="aTabCompose" class="a-docker" data-p="apCompose" aria-selected="false" tabindex="-1">docker-compose.yml</button>
+      <button type="button" role="tab" id="tab_apGuide" data-p="apGuide" aria-selected="false" tabindex="-1">Cara pakai</button>
     </div>
-    <div class="pane on" id="apBat">
-      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="aOutBat">Salin</button></div>
-      <pre id="aOutBat"></pre>
+    <div class="pane on" id="apBat" role="tabpanel" aria-labelledby="aTabBat">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="aOutBat">Salin</button></div>
+      <pre role="region" aria-labelledby="aTabBat" tabindex="0"><code id="aOutBat"></code></pre>
     </div>
-    <div class="pane" id="apEnv">
-      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="aOutEnv">Salin</button></div>
-      <pre id="aOutEnv"></pre>
+    <div class="pane" id="apEnv" role="tabpanel" aria-labelledby="aTabEnv">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="aOutEnv">Salin</button></div>
+      <pre role="region" aria-labelledby="aTabEnv" tabindex="0"><code id="aOutEnv"></code></pre>
     </div>
-    <div class="pane" id="apCompose">
-      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="aOutCompose">Salin</button></div>
-      <pre id="aOutCompose"></pre>
+    <div class="pane" id="apCompose" role="tabpanel" aria-labelledby="aTabCompose">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="aOutCompose">Salin</button></div>
+      <pre role="region" aria-labelledby="aTabCompose" tabindex="0"><code id="aOutCompose"></code></pre>
     </div>
-    <div class="pane" id="apGuide"><ol id="aGuide"></ol><p class="hint" style="margin-top:14px" id="aNotes"></p></div>
+    <div class="pane" id="apGuide" role="tabpanel" aria-labelledby="tab_apGuide" tabindex="0"><ol id="aGuide"></ol><p class="hint" style="margin-top:14px" id="aNotes"></p></div>
   </section>
 </main>
 
@@ -490,11 +505,11 @@
   </div>
   <details class="changelog" id="changelog">
     <summary>Riwayat versi</summary>
-    <table id="changelogTable"></table>
+    <table><thead><tr><th scope="col">Versi</th><th scope="col">Tanggal</th><th scope="col">Perubahan</th></tr></thead><tbody id="changelogTable"></tbody></table>
   </details>
 </footer>
 
-<div class="toast" id="toast">Disalin</div>
+<div class="toast" id="toast" role="status"></div>
 
 <script type="text/plain" id="appDockerTemplate">
 @echo off
@@ -1587,6 +1602,11 @@ exit /b 0
     ["supaya isian di halaman Backup & Restore otomatis disesuaikan dengan container ini.", "to fill in the Backup & Restore page with this container's details."],
     ["Riwayat versi", "Version history"],
     ["Disalin", "Copied"],
+    ["Gagal menyalin. Pilih teksnya, lalu tekan Ctrl+C.", "Copy failed. Select the text, then press Ctrl+C."],
+    ["Hasil", "Output"],
+    ["Versi", "Version"],
+    ["Tanggal", "Date"],
+    ["Perubahan", "Changes"],
     ["Isian backup sudah disesuaikan", "Backup form updated"],
     ["Waktu sekarang: ", "Current time: "],
     [" wajib diisi.", " is required."],
@@ -1868,7 +1888,7 @@ exit /b 0
     ["File ini berisi password. Simpan di luar folder hasil publish.", "This file contains a password. Keep it outside the publish folder."],
     ["Jalankan sekali sebelum docker compose up -d --build:", "Run once before docker compose up -d --build:"]
   ];
-  var CHANGELOG_EN = {"1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -1884,7 +1904,7 @@ exit /b 0
     while ((n = w.nextNode())){
       if (n.nodeValue.trim() && !n.parentElement.closest('script,style,pre,[data-no-i18n]')) staticText.push([n, n.nodeValue]);
     }
-    ['placeholder', 'title'].forEach(function(a){
+    ['placeholder', 'title', 'aria-label'].forEach(function(a){
       document.querySelectorAll('[' + a + ']').forEach(function(e){ staticAttr.push([e, a, e.getAttribute(a)]); });
     });
   })();
@@ -1898,9 +1918,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.10.0';
-  var GEN_BUILD   = '2026-12-23 14:15';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.11.0';
+  var GEN_BUILD   = '2026-12-23 14:45';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.11.0', '2026-12-23', 'Halaman lebih mudah dipakai dengan keyboard, pembaca layar, layar kecil, dan mode kontras tinggi. Pesan kesalahan menandai kolomnya dan baru muncul setelah kolom diubah atau file di-download. Isi file hasil generator tidak berubah.'],
     ['1.10.0', '2026-12-23', 'Menu Aplikasi .NET: menjalankan hasil publish ASP.NET Core (Kestrel) di Docker, atau langsung di Windows tanpa Docker.'],
     ['1.9.2', '2026-12-22', 'Batas RAM hanya menerima angka, dengan pilihan satuan MB atau GB dan keterangan yang mengikuti isian.'],
     ['1.9.1', '2026-12-22', 'Ikon mata untuk menampilkan password dan ikon buat password acak sekarang ada di dalam kolom password.'],
@@ -1929,18 +1950,20 @@ exit /b 0
   $('verBuild').textContent = 'build ' + GEN_BUILD;
   $('footVer').textContent = 'DockSafe DB v' + GEN_VERSION + ' \u00b7 build ' + GEN_BUILD + ' WIB';
   function renderChangelog(){
-  $('changelogTable').innerHTML = '';
+  $('changelogTable').replaceChildren();
   CHANGELOG.forEach(function(c){
     if (LANG === 'en') c = [c[0], c[1], CHANGELOG_EN[c[0]] || c[2]];
     var tr = document.createElement('tr');
-    c.forEach(function(x, i){ var td = document.createElement('td'); td.textContent = i === 0 ? 'v' + x : x; tr.appendChild(td); });
+    c.forEach(function(x, i){ var td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; td.textContent = i === 0 ? 'v' + x : x; tr.appendChild(td); });
     $('changelogTable').appendChild(tr);
   });
   }
   function tickNow(){ $('footNow').textContent = T('Waktu sekarang: ') + nowStamp(); }
   tickNow(); setInterval(tickNow, 1000);
   $('verBadge').addEventListener('click', function(){
-    var d = $('changelog'); d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'});
+    var d = $('changelog'); d.open = true;
+    d.querySelector('summary').focus({preventScroll:true});
+    d.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
   });
   var fields = ['FILE_NAME','CONTAINER','DB_USER','DB_PASS','DB_NAMES','MSSQL_COMPRESSION','MSSQL_SQLCMD','VOLUMES','BACKUP_DIR','RETENTION_DAYS','TASK_NAME','TASK_TIME'];
   var dbType = 'postgres';
@@ -1949,6 +1972,47 @@ exit /b 0
     mssql:{CONTAINER:'sqlserver', DB_USER:'sa'}
   };
   var batText = $('batTemplate').textContent.replace(/^\s*\n/, '');
+
+  // isian di halaman ini adalah nama dan path, jadi jangan dikoreksi atau dikirim ke pemeriksa ejaan
+  document.querySelectorAll('input').forEach(function(x){
+    x.spellcheck = false; x.setAttribute('autocapitalize', 'none'); x.setAttribute('autocorrect', 'off');
+  });
+
+  // tombol pilihan: hanya satu yang aktif
+  function press(group, btn){
+    [].forEach.call(group.children, function(x){ x.setAttribute('aria-pressed', x === btn); });
+  }
+
+  // Pesan kesalahan baru muncul setelah kolomnya diubah, atau saat file di-download / disalin.
+  // errs = [[id kolom, pesan], ...]; mode: undefined, 'all' (tampilkan semua), 'focus' (tampilkan semua dan pindah ke kolom pertama)
+  var touched = {}, showAll = {};
+  document.addEventListener('change', function(e){ if (e.target.id) touched[e.target.id] = true; }, true);
+  function report(boxId, errs, mode){
+    var box = $(boxId), byField = {};
+    if (mode) showAll[boxId] = true;
+    if (!errs.length) showAll[boxId] = false;
+    var shown = errs.filter(function(e){ return showAll[boxId] || touched[e[0]]; });
+    shown.forEach(function(e){ (byField[e[0]] = byField[e[0]] || []).push(e[1]); });
+    box.closest('.card').querySelectorAll('input,select').forEach(function(f){
+      if (f.dataset.hint === undefined) f.dataset.hint = f.getAttribute('aria-describedby') || '';
+      var bad = !!byField[f.id], desc = (f.dataset.hint + (bad ? ' err_' + f.id : '')).trim();
+      if (bad) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid');
+      if (desc) f.setAttribute('aria-describedby', desc); else f.removeAttribute('aria-describedby');
+    });
+    var key = JSON.stringify(shown);
+    if (box.dataset.key !== key){   // tidak diubah jika sama, supaya pembaca layar tidak mengulang
+      box.dataset.key = key;
+      box.replaceChildren.apply(box, Object.keys(byField).map(function(id){
+        var d = document.createElement('div'); d.id = 'err_' + id;
+        d.textContent = byField[id].join(' ');
+        return d;
+      }));
+      box.classList.toggle('show', shown.length > 0);
+    }
+    if (mode === 'focus' && errs.length) $(errs[0][0]).focus();
+    return errs.length === 0;
+  }
+  function labelOf(id){ return document.querySelector('label[for="' + id + '"]').textContent; }
 
   function v(id){ return ($(id).value || '').trim(); }
 
@@ -2035,20 +2099,17 @@ exit /b 0
     return trScript(L.join('\n')) + '\n';
   }
 
-  function validate(){
-    var msgs = [];
-    ['CONTAINER','DB_USER','BACKUP_DIR','RETENTION_DAYS','TASK_NAME','TASK_TIME'].forEach(function(k){
-      if (!v(k)) msgs.push(k + T(' wajib diisi.'));
+  function validate(mode){
+    var errs = [], pass = $('DB_PASS').value;
+    ['CONTAINER','DB_USER','DB_PASS','BACKUP_DIR','RETENTION_DAYS','TASK_TIME','TASK_NAME'].forEach(function(k){
+      if (!(k === 'DB_PASS' ? pass : v(k))) errs.push([k, labelOf(k) + T(' wajib diisi.')]);
+      if (k === 'DB_PASS'){
+        if (/^=/.test(pass)) errs.push([k, T('Password tidak boleh diawali tanda "=".')]);
+        if (/"/.test(pass)) errs.push([k, T('Password tidak boleh mengandung tanda kutip ganda (").')]);
+        if (/\s/.test(pass)) errs.push([k, T('Password mengandung spasi, pastikan tidak ada spasi di awal/akhir.')]);
+      } else if (/"/.test(v(k)) && k !== 'DB_USER') errs.push([k, labelOf(k) + ': ' + T('Isian tidak boleh mengandung tanda kutip ganda (").')]);
     });
-    if (!$('DB_PASS').value) msgs.push(T('Password wajib diisi.'));
-    if (/^=/.test($('DB_PASS').value)) msgs.push(T('Password tidak boleh diawali tanda "=".'));
-    if (/"/.test($('DB_PASS').value)) msgs.push(T('Password tidak boleh mengandung tanda kutip ganda (").'));
-    if (/[\s]/.test($('DB_PASS').value)) msgs.push(T('Password mengandung spasi, pastikan tidak ada spasi di awal/akhir.'));
-    if (/"/.test(v('BACKUP_DIR') + v('CONTAINER') + v('TASK_NAME'))) msgs.push(T('Isian tidak boleh mengandung tanda kutip ganda (").'));
-    var w = $('warn');
-    w.innerHTML = msgs.join('<br>');
-    w.classList.toggle('show', msgs.length > 0);
-    return msgs.length === 0;
+    return report('warn', errs, mode);
   }
 
   function render(){
@@ -2077,9 +2138,14 @@ exit /b 0
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
   }
 
+  var toastTimer;
   function toast(t){
     var el = $('toast'); el.textContent = t; el.classList.add('show');
-    setTimeout(function(){ el.classList.remove('show'); }, 1400);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){
+      el.classList.remove('show');
+      toastTimer = setTimeout(function(){ el.textContent = ''; }, 300);
+    }, 2000);
   }
 
   // events
@@ -2088,7 +2154,7 @@ exit /b 0
   $('dbType').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
     var prev = dbType; dbType = b.dataset.v;
-    [].forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); });
+    press(this, b);
     if (prev !== dbType){
       ['CONTAINER','DB_USER'].forEach(function(k){
         if (!v(k) || v(k) === defaults[prev][k]) $(k).value = defaults[dbType][k];
@@ -2100,8 +2166,19 @@ exit /b 0
   document.querySelectorAll('.tabs').forEach(function(tabs){
     tabs.addEventListener('click', function(e){
       var b = e.target.closest('button'); if (!b) return;
-      [].forEach.call(tabs.children, function(x){ x.classList.toggle('on', x === b); });
+      [].forEach.call(tabs.children, function(x){ x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; });
       tabs.closest('.card').querySelectorAll('.pane').forEach(function(p){ p.classList.toggle('on', p.id === b.dataset.p); });
+      // geser baris tab saja, bukan halamannya
+      if (b.offsetLeft < tabs.scrollLeft + tabs.offsetLeft) tabs.scrollLeft = b.offsetLeft - tabs.offsetLeft;
+      else if (b.offsetLeft + b.offsetWidth > tabs.scrollLeft + tabs.offsetLeft + tabs.clientWidth) tabs.scrollLeft = b.offsetLeft + b.offsetWidth - tabs.offsetLeft - tabs.clientWidth;
+    });
+    tabs.addEventListener('keydown', function(e){
+      var list = [].filter.call(tabs.children, function(x){ return x.offsetParent; }), i = list.indexOf(e.target);
+      var to = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1}[e.key];
+      if (i < 0 || to === undefined) return;
+      e.preventDefault();
+      var b = list[(to + list.length) % list.length];
+      b.focus(); b.click();
     });
   });
 
@@ -2110,22 +2187,27 @@ exit /b 0
     showView(b.dataset.view);
   });
   function showView(id){
-    [].forEach.call($('nav').children, function(x){ x.classList.toggle('on', x.dataset.view === id); });
+    [].forEach.call($('nav').children, function(x){
+      if (x.dataset.view === id) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current');
+    });
     document.querySelectorAll('.view').forEach(function(m){ m.classList.toggle('on', m.id === id); });
+    setTitle();
     window.scrollTo(0, 0);
   }
+  function setTitle(){ document.title = $('nav').querySelector('[aria-current]').textContent + ' | DockSafe DB'; }
 
   // dipakai oleh halaman Buat Container
   window.BackupForm = {
     apply: function(o){
       var btn = document.querySelector('#dbType button[data-v="' + o.type + '"]');
       dbType = o.type;
-      [].forEach.call($('dbType').children, function(x){ x.classList.toggle('on', x === btn); });
+      press($('dbType'), btn);
       ['CONTAINER','DB_USER','DB_PASS','DB_NAMES','MSSQL_COMPRESSION'].forEach(function(k){
         if (o[k] !== undefined) $(k).value = o[k];
       });
       render();
       showView('viewBackup');
+      $('nav').querySelector('[aria-current]').focus();
       toast(T('Isian backup sudah disesuaikan'));
     }
   };
@@ -2133,17 +2215,19 @@ exit /b 0
   document.querySelectorAll('[data-copy]').forEach(function(b){
     b.addEventListener('click', function(){
       var text = $(b.dataset.copy).textContent;
+      ({viewBackup: validate, viewCreate: cValidate, viewApp: aValidate})[b.closest('.view').id]('all');
       (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
         .then(function(){ toast(T('Disalin')); })
         .catch(function(){
           var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
-          ta.select(); document.execCommand('copy'); ta.remove(); toast(T('Disalin'));
+          ta.select(); var ok = document.execCommand('copy'); ta.remove(); b.focus();
+          toast(ok ? T('Disalin') : T('Gagal menyalin. Pilih teksnya, lalu tekan Ctrl+C.'));
         });
     });
   });
 
-  $('dlBat').addEventListener('click', function(){ if (validate()) download(fileName(), buildBat()); });
-  $('dlEnv').addEventListener('click', function(){ if (validate()) download(envName(), buildEnv()); });
+  $('dlBat').addEventListener('click', function(){ if (validate('focus')) download(fileName(), buildBat()); });
+  $('dlEnv').addEventListener('click', function(){ if (validate('focus')) download(envName(), buildEnv()); });
 
   // ====================== BUAT CONTAINER ======================
   var cType = 'postgres';
@@ -2165,7 +2249,7 @@ exit /b 0
 
   function cFillVersions(){
     var sel = $('C_VERSION'), keep = sel.value;
-    sel.innerHTML = '';
+    sel.replaceChildren();
     cVersions[cType].forEach(function(x){
       var o = document.createElement('option'); o.value = x[0]; o.textContent = T(x[1]); sel.appendChild(o);
     });
@@ -2415,28 +2499,25 @@ exit /b 0
     return trScript(L.join('\n')) + '\n';
   }
 
-  function cValidate(){
-    var msgs = [], pass = $('C_PASS').value;
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(cv('C_NAME'))) msgs.push(T('Nama container hanya boleh huruf, angka, _ . - dan diawali huruf/angka.'));
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(cv('C_VOLUME'))) msgs.push(T('Nama volume hanya boleh huruf, angka, _ . -'));
+  function cValidate(mode){
+    var errs = [], pass = $('C_PASS').value;
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(cv('C_NAME'))) errs.push(['C_NAME', T('Nama container hanya boleh huruf, angka, _ . - dan diawali huruf/angka.')]);
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(cv('C_VOLUME'))) errs.push(['C_VOLUME', T('Nama volume hanya boleh huruf, angka, _ . -')]);
     var port = parseInt(cv('C_PORT'), 10);
-    if (!(port >= 1 && port <= 65535)) msgs.push(T('Port harus 1 sampai 65535.'));
-    if (!pass) msgs.push(T('Password wajib diisi.'));
-    if (/["\s]/.test(pass)) msgs.push(T('Password tidak boleh berisi spasi atau tanda kutip ganda (").'));
-    if (cv('C_DB') && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cv('C_DB'))) msgs.push(T('Nama database sebaiknya hanya huruf, angka, dan _ (diawali huruf).'));
-    if (cType === 'postgres' && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cUser())) msgs.push(T('User hanya boleh huruf, angka, dan _.'));
+    if (!(port >= 1 && port <= 65535)) errs.push(['C_PORT', T('Port harus 1 sampai 65535.')]);
+    if (!pass) errs.push(['C_PASS', T('Password wajib diisi.')]);
+    if (/["\s]/.test(pass)) errs.push(['C_PASS', T('Password tidak boleh berisi spasi atau tanda kutip ganda (").')]);
+    if (cv('C_DB') && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cv('C_DB'))) errs.push(['C_DB', T('Nama database sebaiknya hanya huruf, angka, dan _ (diawali huruf).')]);
+    if (cType === 'postgres' && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cUser())) errs.push(['C_USER', T('User hanya boleh huruf, angka, dan _.')]);
     if (cType === 'mssql' && pass){
       var cats = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter(function(r){ return r.test(pass); }).length;
-      if (pass.length < 8 || cats < 3) msgs.push(T('Password SA minimal 8 karakter dan memuat 3 dari 4 jenis: huruf kecil, huruf besar, angka, simbol. Jika tidak, container SQL Server akan langsung mati.'));
+      if (pass.length < 8 || cats < 3) errs.push(['C_PASS', T('Password SA minimal 8 karakter dan memuat 3 dari 4 jenis: huruf kecil, huruf besar, angka, simbol. Jika tidak, container SQL Server akan langsung mati.')]);
     }
     if (cMem()){
-      if (cType === 'mssql' && cMemMb() < 2048) msgs.push(T('Batas RAM untuk SQL Server minimal 2 GB (2048 MB).'));
-      if (cType === 'postgres' && cMemMb() < 128) msgs.push(T('Batas RAM untuk PostgreSQL minimal 128 MB.'));
+      if (cType === 'mssql' && cMemMb() < 2048) errs.push(['C_MEMORY', T('Batas RAM untuk SQL Server minimal 2 GB (2048 MB).')]);
+      if (cType === 'postgres' && cMemMb() < 128) errs.push(['C_MEMORY', T('Batas RAM untuk PostgreSQL minimal 128 MB.')]);
     }
-    var w = $('cWarn');
-    w.innerHTML = msgs.join('<br>');
-    w.classList.toggle('show', msgs.length > 0);
-    return msgs.length === 0;
+    return report('cWarn', errs, mode);
   }
 
   function cRender(){
@@ -2495,7 +2576,7 @@ exit /b 0
   $('cType').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
     var prev = cType; cType = b.dataset.v;
-    [].forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); });
+    press(this, b);
     if (prev !== cType){
       ['C_NAME','C_PORT','C_USER','C_VOLUME'].forEach(function(k){
         if (!cv(k) || cv(k) === cDefaults[prev][k]) $(k).value = cDefaults[cType][k];
@@ -2530,8 +2611,8 @@ exit /b 0
     $('C_PASS').value = cRandomPass(); $('C_PASS').type = 'text'; syncPassIcons(); cRender();
   });
 
-  $('cDlBat').addEventListener('click', function(){ if (cValidate()) download(cFileName(), cBuildBat()); });
-  $('cDlCompose').addEventListener('click', function(){ if (cValidate()) download('docker-compose.yml', cBuildCompose().replace(/\r?\n/g, '\n')); });
+  $('cDlBat').addEventListener('click', function(){ if (cValidate('focus')) download(cFileName(), cBuildBat()); });
+  $('cDlCompose').addEventListener('click', function(){ if (cValidate('focus')) download('docker-compose.yml', cBuildCompose().replace(/\r?\n/g, '\n')); });
   $('cUseBackup').addEventListener('click', function(){
     window.BackupForm.apply({
       type: cType,
@@ -2657,27 +2738,26 @@ exit /b 0
     return trScript(L.join('\n')) + '\n';
   }
 
-  function aValidate(){
-    var msgs = [], port = parseInt(cv('A_PORT'), 10), host = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
-    if (!/^[a-zA-Z]:\\[^"<>|?*:]+$/.test(aDir())) msgs.push(T('Folder hasil publish harus path lengkap, misalnya C:\\apps\\myapp\\publish.'));
-    if (!/^[^"<>|?*:\\\/&^]+\.dll$/i.test(cv('A_DLL'))) msgs.push(T('File utama harus nama file .dll, tanpa folder.'));
-    if (!/^[a-z0-9]+([_-][a-z0-9]+)*$/.test(cv('A_NAME'))) msgs.push(T('Nama aplikasi hanya boleh huruf kecil, angka, - dan _.'));
-    if (!(port >= 1 && port <= 65535)) msgs.push(T('Port harus 1 sampai 65535.'));
-    if (aData() && (!/^[a-zA-Z0-9_.\/-]+$/.test(aData()) || /(^|\/)\.{1,2}(\/|$)/.test(aData()))) msgs.push(T('Folder data hanya boleh huruf, angka, _ . - dan /, misalnya wwwroot/uploads.'));
-    if (aMode === 'docker' && aMem() && parseInt(aMem(), 10) * (cv('A_MEM_UNIT') === 'g' ? 1024 : 1) < 128) msgs.push(T('Batas RAM untuk aplikasi .NET minimal 128 MB.'));
+  function aValidate(mode){
+    var errs = [], port = parseInt(cv('A_PORT'), 10), host = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
+    if (!/^[a-zA-Z]:\\[^"<>|?*:]+$/.test(aDir())) errs.push(['A_DIR', T('Folder hasil publish harus path lengkap, misalnya C:\\apps\\myapp\\publish.')]);
+    if (!/^[^"<>|?*:\\\/&^]+\.dll$/i.test(cv('A_DLL'))) errs.push(['A_DLL', T('File utama harus nama file .dll, tanpa folder.')]);
+    if (!/^[a-z0-9]+([_-][a-z0-9]+)*$/.test(cv('A_NAME'))) errs.push(['A_NAME', T('Nama aplikasi hanya boleh huruf kecil, angka, - dan _.')]);
+    if (!(port >= 1 && port <= 65535)) errs.push(['A_PORT', T('Port harus 1 sampai 65535.')]);
+    if (aData() && (!/^[a-zA-Z0-9_.\/-]+$/.test(aData()) || /(^|\/)\.{1,2}(\/|$)/.test(aData()))) errs.push(['A_DATA', T('Folder data hanya boleh huruf, angka, _ . - dan /, misalnya wwwroot/uploads.')]);
+    if (aMode === 'docker' && aMem() && parseInt(aMem(), 10) * (cv('A_MEM_UNIT') === 'g' ? 1024 : 1) < 128) errs.push(['A_MEMORY', T('Batas RAM untuk aplikasi .NET minimal 128 MB.')]);
     if (cv('A_DB') !== 'none'){
-      if (aUsesDbContainer() && !host.test(cv('A_DB_CONTAINER'))) msgs.push(T('Nama container hanya boleh huruf, angka, _ . - dan diawali huruf/angka.'));
-      if (cv('A_DB_LOC') === 'server' && !host.test(cv('A_DB_HOST'))) msgs.push(T('Alamat server wajib diisi, tanpa port.'));
-      if (!aUsesDbContainer() && !(+cv('A_DB_PORT') >= 1 && +cv('A_DB_PORT') <= 65535)) msgs.push(T('Port harus 1 sampai 65535.'));
-      if (!cv('A_DB_NAME') || !cv('A_DB_USER') || /"/.test(cv('A_DB_NAME') + cv('A_DB_USER'))) msgs.push(T('Nama database dan user wajib diisi, tanpa tanda kutip ganda (").'));
-      if (!$('A_DB_PASS').value) msgs.push(T('Password wajib diisi.'));
-      if (/["\s]/.test($('A_DB_PASS').value)) msgs.push(T('Password tidak boleh berisi spasi atau tanda kutip ganda (").'));
-      if (!/^[a-zA-Z0-9_]+$/.test(cv('A_CS'))) msgs.push(T('Nama connection string hanya boleh huruf, angka, dan _.'));
+      if (aUsesDbContainer() && !host.test(cv('A_DB_CONTAINER'))) errs.push(['A_DB_CONTAINER', T('Nama container hanya boleh huruf, angka, _ . - dan diawali huruf/angka.')]);
+      if (cv('A_DB_LOC') === 'server' && !host.test(cv('A_DB_HOST'))) errs.push(['A_DB_HOST', T('Alamat server wajib diisi, tanpa port.')]);
+      if (!aUsesDbContainer() && !(+cv('A_DB_PORT') >= 1 && +cv('A_DB_PORT') <= 65535)) errs.push(['A_DB_PORT', T('Port harus 1 sampai 65535.')]);
+      ['A_DB_NAME','A_DB_USER'].forEach(function(k){
+        if (!cv(k) || /"/.test(cv(k))) errs.push([k, T('Nama database dan user wajib diisi, tanpa tanda kutip ganda (").')]);
+      });
+      if (!$('A_DB_PASS').value) errs.push(['A_DB_PASS', T('Password wajib diisi.')]);
+      if (/["\s]/.test($('A_DB_PASS').value)) errs.push(['A_DB_PASS', T('Password tidak boleh berisi spasi atau tanda kutip ganda (").')]);
+      if (!/^[a-zA-Z0-9_]+$/.test(cv('A_CS'))) errs.push(['A_CS', T('Nama connection string hanya boleh huruf, angka, dan _.')]);
     }
-    msgs = msgs.filter(function(m, i){ return msgs.indexOf(m) === i; });
-    $('aWarn').innerHTML = msgs.join('<br>');
-    $('aWarn').classList.toggle('show', msgs.length > 0);
-    return msgs.length === 0;
+    return report('aWarn', errs, mode);
   }
 
   function aRender(){
@@ -2711,7 +2791,7 @@ exit /b 0
       T('Buka CMD dengan Run as administrator, lalu pasang dengan perintah: ') + f + ' install',
       T('Untuk memperbarui: jalankan perintah stop, publish ulang, lalu start.')
     ];
-    $('aGuide').innerHTML = '';
+    $('aGuide').replaceChildren();
     steps.forEach(function(x){ var li = document.createElement('li'); li.textContent = x; $('aGuide').appendChild(li); });
     var notes = [T('Aplikasi dibuka lewat HTTP. Untuk akses dari internet, pasang HTTPS dengan reverse proxy di depannya.')];
     if (eol) notes.unshift(T('.NET 8 dan 9 tidak mendapat perbaikan keamanan lagi sejak 10 November 2026. Sebaiknya naikkan aplikasi ke .NET 10.'));
@@ -2735,17 +2815,18 @@ exit /b 0
   $('aMode').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
     aMode = b.dataset.v;
-    [].forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); });
+    press(this, b);
     aRender();
   });
-  $('aDlBat').addEventListener('click', function(){ if (aValidate()) download(aBase() + '.bat', aBuildBat()); });
-  $('aDlEnv').addEventListener('click', function(){ if (aValidate()) download(aBase() + '.env', aBuildEnv()); });
-  $('aDlCompose').addEventListener('click', function(){ if (aValidate()) download('docker-compose.yml', aBuildCompose()); });
+  $('aDlBat').addEventListener('click', function(){ if (aValidate('focus')) download(aBase() + '.bat', aBuildBat()); });
+  $('aDlEnv').addEventListener('click', function(){ if (aValidate('focus')) download(aBase() + '.env', aBuildEnv()); });
+  $('aDlCompose').addEventListener('click', function(){ if (aValidate('focus')) download('docker-compose.yml', aBuildCompose()); });
 
   // ===================== PILIH BAHASA =====================
   function setLang(l){
     LANG = l === 'en' ? 'en' : 'id';
     applyStatic();
+    setTitle();
     renderChangelog();
     tickNow();
     cFillVersions();
@@ -2754,22 +2835,23 @@ exit /b 0
     aRender();
     syncPassIcons();
     document.querySelectorAll('#langSwitch button').forEach(function(b){
-      b.classList.toggle('on', b.dataset.lang === LANG);
       b.setAttribute('aria-pressed', b.dataset.lang === LANG);
     });
   }
   function chooseLang(l){
     try { localStorage.setItem('docksafe-lang', l); } catch (e) {}
+    var first = document.body.classList.contains('choosing');
     document.body.classList.remove('choosing');
     setLang(l);
+    if (first) $('pageTitle').focus();
   }
   document.querySelectorAll('[data-lang]').forEach(function(b){
     b.addEventListener('click', function(){ chooseLang(b.dataset.lang); });
   });
 
   $('C_PASS').value = cRandomPass();
-  var saved = (location.search.match(/[?&]lang=(id|en)\b/) || [])[1];
-  if (!saved) try { saved = localStorage.getItem('docksafe-lang'); } catch (e) {}
+  var saved = new URLSearchParams(location.search).get('lang');
+  if (saved !== 'id' && saved !== 'en') try { saved = localStorage.getItem('docksafe-lang'); } catch (e) {}
   if (saved !== 'id' && saved !== 'en') document.body.classList.add('choosing');
   setLang(saved);
 })();
