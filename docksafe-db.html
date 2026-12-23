@@ -5,11 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DockSafe DB</title>
 <meta name="description" content="Generator file .bat dan docker-compose.yml untuk membuat, mem-backup, dan me-restore database PostgreSQL dan SQL Server di Docker pada Windows.">
+<meta name="color-scheme" content="light dark">
+<script>
+// dijalankan sebelum halaman digambar, supaya tidak berkedip putih
+try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t === 'dark') document.querySelector('meta[name="color-scheme"]').content = t; } catch (e) {}
+</script>
 <style>
   :root{
-    --bg:#f4f5f7; --card:#fff; --ink:#1d2330; --muted:#586174; --line:#e3e6ec; --field:#7d8799;
-    --accent:#1f6feb; --accent-ink:#fff; --code:#0f1720; --code-ink:#d6e2f0; --ok:#1a7f37;
+    /* light-dark(terang, gelap) */
+    --bg:light-dark(#f4f5f7,#0d1117); --card:light-dark(#fff,#161b24); --ink:light-dark(#1d2330,#e4e8ef);
+    --muted:light-dark(#586174,#9aa5b5); --line:light-dark(#e3e6ec,#2a3240); --field:light-dark(#7d8799,#6f7b90);
+    --input:light-dark(#fff,#0f141c); --soft:light-dark(#eef1f5,#252d3a); --error:light-dark(#b42318,#f97066);
+    --warn-bg:light-dark(#fff8e6,#2e2410); --warn-line:light-dark(#f0d58a,#6b5518); --warn-ink:light-dark(#7a5600,#f2cf7a);
+    --accent:#1f6feb; --accent-ink:#fff; --code:light-dark(#0f1720,#0a0e14); --code-ink:#d6e2f0; --ok:#1a7f37;
+    color-scheme:light dark;
   }
+  /* pilihan pengguna di tombol mode, disimpan di <meta name="color-scheme"> */
+  :root:has(> head > meta[name="color-scheme"][content="light"]){color-scheme:light}
+  :root:has(> head > meta[name="color-scheme"][content="dark"]){color-scheme:dark}
   *{box-sizing:border-box}
   body{margin:0;font-family:Segoe UI,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:.875rem;line-height:1.5}
   header{background:#111827;color:#fff;padding:22px 28px}
@@ -23,19 +36,22 @@
   legend{font-size:.6875rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
   label,.lbl{display:block;font-size:.8125rem;font-weight:500;margin:10px 0 4px}
   .hint{font-size:.75rem;color:var(--muted);margin-top:3px}
-  input,select{width:100%;padding:8px 10px;border:1px solid var(--field);border-radius:6px;font:inherit;background:#fff}
+  input,select{width:100%;padding:8px 10px;border:1px solid var(--field);border-radius:6px;font:inherit;color:inherit;background:var(--input)}
+  input:disabled{color:var(--muted)}
+  ::placeholder{color:light-dark(#6b7280,#8a93a3);opacity:1}
   input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
-  [aria-invalid="true"]{border:2px solid #b42318;padding-block:7px}
+  [aria-invalid="true"]{border:2px solid var(--error);padding-block:7px}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .seg{display:flex;border:1px solid var(--field);border-radius:6px;overflow:hidden}
-  .seg button{flex:1;border:0;background:#fff;padding:8px;font:inherit;cursor:pointer}
+  .seg button{flex:1;border:0;color:inherit;background:var(--input);padding:8px;font:inherit;cursor:pointer}
   .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
   .mssql-only{display:none}
   body.is-mssql .mssql-only{display:block}
   .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-  .btn{border:1px solid var(--field);background:#fff;padding:8px 14px;border-radius:6px;font:inherit;cursor:pointer}
+  .btn{border:1px solid var(--field);color:inherit;background:var(--input);padding:8px 14px;border-radius:6px;font:inherit;cursor:pointer}
   .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-  .btn:hover{filter:brightness(.96)}
+  .btn:hover{background:var(--soft)}
+  .btn.primary:hover{background:color-mix(in oklab,var(--accent),black 10%)}
   .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--line);margin-bottom:12px}
   .tabs button{flex:none;position:relative;border:0;background:none;padding:8px 12px;font:inherit;cursor:pointer;color:var(--muted)}
   .tabs button[aria-selected="true"]{color:var(--ink)}
@@ -46,13 +62,12 @@
   .pane{display:none}.pane.on{display:block}
   ol{padding-left:20px;margin:0}
   ol li{margin-bottom:10px}
-  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:.7812rem}
+  code{background:var(--soft);padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:.7812rem}
   pre code{background:none;padding:0;border-radius:0;font:inherit}
   .toast{position:fixed;bottom:20px;right:20px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.show{opacity:1}
-  .warn{background:#fff8e6;border:1px solid #f0d58a;color:#7a5600;padding:8px 10px;border-radius:6px;font-size:.7812rem;margin-top:10px;display:none}
+  .warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);padding:8px 10px;border-radius:6px;font-size:.7812rem;margin-top:10px;display:none}
   .warn.show{display:block}
-  .warn.info{background:#eef5ff;border-color:#b9d3fb;color:#1d4f91}
   header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .nav{display:flex;gap:4px;background:#1f2937;padding:4px;border-radius:8px}
   .nav button{border:0;background:none;color:#cbd5e1;padding:7px 14px;border-radius:6px;font:inherit;cursor:pointer}
@@ -80,12 +95,24 @@
   .pw input::-ms-reveal,.pw input::-ms-clear{display:none}
   .pw .icons{position:absolute;top:0;right:4px;bottom:0;display:flex;align-items:center}
   .pw button{display:flex;align-items:center;justify-content:center;width:32px;height:30px;padding:0;border:0;border-radius:5px;background:none;color:var(--muted);cursor:pointer}
-  .pw button:hover{background:#eef1f5;color:var(--ink)}
+  .pw button:hover{background:var(--soft);color:var(--ink)}
   .pw button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
   .pw svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .pw .slash{display:none}
   .pw button.shown .slash{display:inline}
   .tools{display:flex;gap:10px;flex-wrap:wrap}
+  .theme{display:flex}
+  .theme button{padding:7px 10px}
+  .theme span{display:flex;align-items:center}
+  .theme svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;margin:-1px;white-space:nowrap}
+  .theme .to-light{display:none}
+  :root:has(> head > meta[content="dark"]) .theme .to-light{display:flex}
+  :root:has(> head > meta[content="dark"]) .theme .to-dark{display:none}
+  @media (prefers-color-scheme:dark){
+    :root:has(> head > meta[content="light dark"]) .theme .to-light{display:flex}
+    :root:has(> head > meta[content="light dark"]) .theme .to-dark{display:none}
+  }
   .gate{display:none}
   body.choosing > header,body.choosing > .view,body.choosing > footer{display:none !important}
   body.choosing{background:#111827}
@@ -134,6 +161,12 @@
   <div class="nav" id="langSwitch" role="group" aria-label="Bahasa / Language" data-no-i18n>
     <button type="button" data-lang="id" lang="id" title="Bahasa Indonesia">ID</button>
     <button type="button" data-lang="en" lang="en" title="English">EN</button>
+  </div>
+  <div class="nav theme">
+    <button type="button" id="themeToggle" title="Mode terang / gelap">
+      <span class="to-dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg><b class="vh">Ganti ke mode gelap</b></span>
+      <span class="to-light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg><b class="vh">Ganti ke mode terang</b></span>
+    </button>
   </div>
   </div>
 </header>
@@ -1604,6 +1637,9 @@ exit /b 0
     ["Disalin", "Copied"],
     ["Gagal menyalin. Pilih teksnya, lalu tekan Ctrl+C.", "Copy failed. Select the text, then press Ctrl+C."],
     ["Hasil", "Output"],
+    ["Mode terang / gelap", "Light / dark mode"],
+    ["Ganti ke mode gelap", "Switch to dark mode"],
+    ["Ganti ke mode terang", "Switch to light mode"],
     ["Versi", "Version"],
     ["Tanggal", "Date"],
     ["Perubahan", "Changes"],
@@ -1888,7 +1924,7 @@ exit /b 0
     ["File ini berisi password. Simpan di luar folder hasil publish.", "This file contains a password. Keep it outside the publish folder."],
     ["Jalankan sekali sebelum docker compose up -d --build:", "Run once before docker compose up -d --build:"]
   ];
-  var CHANGELOG_EN = {"1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -1918,9 +1954,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.11.0';
-  var GEN_BUILD   = '2026-12-23 14:45';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.12.0';
+  var GEN_BUILD   = '2026-12-23 16:40';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.12.0', '2026-12-23', 'Mode gelap. Halaman mengikuti pengaturan Windows, dan bisa diganti dengan tombol matahari / bulan di header.'],
     ['1.11.0', '2026-12-23', 'Halaman lebih mudah dipakai dengan keyboard, pembaca layar, layar kecil, dan mode kontras tinggi. Pesan kesalahan menandai kolomnya dan baru muncul setelah kolom diubah atau file di-download. Isi file hasil generator tidak berubah.'],
     ['1.10.0', '2026-12-23', 'Menu Aplikasi .NET: menjalankan hasil publish ASP.NET Core (Kestrel) di Docker, atau langsung di Windows tanpa Docker.'],
     ['1.9.2', '2026-12-22', 'Batas RAM hanya menerima angka, dengan pilihan satuan MB atau GB dan keterangan yang mengikuti isian.'],
@@ -2821,6 +2858,22 @@ exit /b 0
   $('aDlBat').addEventListener('click', function(){ if (aValidate('focus')) download(aBase() + '.bat', aBuildBat()); });
   $('aDlEnv').addEventListener('click', function(){ if (aValidate('focus')) download(aBase() + '.env', aBuildEnv()); });
   $('aDlCompose').addEventListener('click', function(){ if (aValidate('focus')) download('docker-compose.yml', aBuildCompose()); });
+
+  // ===================== MODE GELAP =====================
+  // tanpa pilihan tersimpan, halaman mengikuti pengaturan Windows
+  var themeMeta = document.querySelector('meta[name="color-scheme"]');
+  function setTheme(t){ themeMeta.content = t === 'light' || t === 'dark' ? t : 'light dark'; }
+  $('themeToggle').addEventListener('click', function(){
+    var sys = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    var now = themeMeta.content === 'light dark' ? sys : themeMeta.content;
+    var next = now === 'dark' ? 'light' : 'dark';
+    if (next === sys) next = null;   // sama dengan Windows: kembali mengikuti Windows
+    setTheme(next);
+    try { if (next) localStorage.setItem('docksafe-theme', next); else localStorage.removeItem('docksafe-theme'); } catch (e) {}
+  });
+  window.addEventListener('storage', function(e){
+    if (e.key === 'docksafe-theme' || e.key === null) setTheme(e.key ? e.newValue : null);
+  });
 
   // ===================== PILIH BAHASA =====================
   function setLang(l){
