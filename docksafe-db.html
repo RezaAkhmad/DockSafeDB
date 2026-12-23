@@ -65,6 +65,7 @@
   details.changelog td:nth-child(2){white-space:nowrap}
   .c-mssql-only{display:none}
   body.c-is-mssql .c-mssql-only{display:block}
+  body.a-is-windows .a-docker{display:none}
   .mem{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px}
   .pw{position:relative}
   .pw input{padding-right:38px}
@@ -113,6 +114,7 @@
   <nav class="nav" id="nav">
     <button class="on" data-view="viewBackup">Backup &amp; Restore</button>
     <button data-view="viewCreate">Buat Container</button>
+    <button data-view="viewApp">Aplikasi .NET</button>
   </nav>
   <div class="nav" id="langSwitch" role="group" aria-label="Bahasa / Language" data-no-i18n>
     <button type="button" data-lang="id" lang="id" title="Bahasa Indonesia">ID</button>
@@ -347,6 +349,140 @@
   </section>
 </main>
 
+<main class="view" id="viewApp">
+  <section class="card">
+    <h2>Aplikasi .NET (Kestrel)</h2>
+
+    <fieldset>
+      <legend>Cara menjalankan</legend>
+      <div class="seg" id="aMode">
+        <button type="button" data-v="docker" class="on">Dengan Docker</button>
+        <button type="button" data-v="windows">Tanpa Docker</button>
+      </div>
+      <div class="hint" id="aModeHint"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Hasil publish</legend>
+      <label for="A_DIR">Folder hasil publish</label>
+      <input id="A_DIR" value="C:\apps\myapp\publish">
+      <div class="hint">Isi folder ini dibuat dengan <code>dotnet publish -c Release</code> atau Publish di Visual Studio.</div>
+      <div class="row">
+        <div><label for="A_DLL">File .dll utama</label><input id="A_DLL" value="MyApp.dll"></div>
+        <div><label for="A_VERSION">Versi .NET</label>
+        <select id="A_VERSION">
+          <option value="10.0">.NET 10 (LTS)</option>
+          <option value="11.0">.NET 11</option>
+          <option value="9.0">.NET 9 (tidak didukung lagi)</option>
+          <option value="8.0">.NET 8 (tidak didukung lagi)</option>
+        </select></div>
+      </div>
+      <div class="hint">Besar kecil huruf nama .dll harus sama persis. Aplikasi .NET Framework 4.x tidak bisa memakai menu ini.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Aplikasi</legend>
+      <div class="row">
+        <div><label for="A_NAME">Nama aplikasi</label><input id="A_NAME" value="myapp"></div>
+        <div><label for="A_PORT">Port di PC ini</label><input id="A_PORT" type="number" min="1" max="65535" value="8080"></div>
+      </div>
+      <label for="A_BIND">Akses port</label>
+      <select id="A_BIND">
+        <option value="local">Hanya PC ini (lebih aman)</option>
+        <option value="lan">PC lain di jaringan juga</option>
+      </select>
+      <label for="A_ENV">Environment</label>
+      <select id="A_ENV">
+        <option value="Production">Production</option>
+        <option value="Staging">Staging</option>
+        <option value="Development">Development</option>
+      </select>
+      <label for="A_DATA">Folder data di dalam aplikasi</label>
+      <input id="A_DATA" placeholder="kosongkan jika tidak perlu">
+      <div class="hint" id="aDataHint"></div>
+      <div class="a-docker">
+        <label for="A_MEMORY">Batas RAM maksimal</label>
+        <div class="mem">
+          <input id="A_MEMORY" value="512" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="tanpa batas">
+          <select id="A_MEM_UNIT" aria-label="MB / GB">
+            <option value="m">MB</option>
+            <option value="g">GB</option>
+          </select>
+        </div>
+        <label for="A_RESTART">Restart otomatis</label>
+        <select id="A_RESTART">
+          <option value="unless-stopped">unless-stopped</option>
+          <option value="always">always</option>
+          <option value="no">tidak</option>
+        </select>
+        <label for="A_TZ">Zona waktu</label>
+        <select id="A_TZ">
+          <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
+          <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
+          <option value="Asia/Jayapura">Asia/Jayapura (WIT)</option>
+          <option value="UTC">UTC</option>
+        </select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Koneksi database</legend>
+      <label for="A_DB">Jenis database</label>
+      <select id="A_DB">
+        <option value="postgres">PostgreSQL</option>
+        <option value="mssql">SQL Server</option>
+        <option value="none">Tidak diatur di sini</option>
+      </select>
+      <div id="aDbBox">
+        <label for="A_DB_LOC">Lokasi database</label>
+        <select id="A_DB_LOC">
+          <option value="container">Container Docker di PC ini</option>
+          <option value="pc">Terpasang langsung di PC ini</option>
+          <option value="server">Server lain</option>
+        </select>
+        <div id="aDbContainerBox"><label for="A_DB_CONTAINER">Nama container database</label><input id="A_DB_CONTAINER" value="postgres"></div>
+        <div id="aDbHostBox"><label for="A_DB_HOST">Alamat server</label><input id="A_DB_HOST" placeholder="192.168.1.10"></div>
+        <div id="aDbPortBox"><label for="A_DB_PORT">Port database</label><input id="A_DB_PORT" type="number" min="1" max="65535" value="5432"></div>
+        <label for="A_DB_NAME">Nama database</label><input id="A_DB_NAME" value="express_db">
+        <label for="A_DB_USER">User</label><input id="A_DB_USER" value="postgres">
+        <label for="A_DB_PASS">Password</label><div class="pw"><input id="A_DB_PASS" type="password" value="" autocomplete="off"><span class="icons"><button type="button" class="eye" data-for="A_DB_PASS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.500 4.500-5.700 6.500-9.500 6.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div>
+        <label for="A_CS">Nama connection string</label><input id="A_CS" value="DefaultConnection">
+        <div class="hint">Harus sama dengan nama di <code>appsettings.json</code>. Nilai dari sini menggantikan yang ada di file itu.</div>
+      </div>
+    </fieldset>
+
+    <div class="warn" id="aWarn"></div>
+
+    <div class="actions">
+      <button class="btn primary" id="aDlBat">Download .bat</button>
+      <button class="btn primary" id="aDlEnv">Download .env</button>
+      <button class="btn a-docker" id="aDlCompose">Download docker-compose.yml</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="tabs" id="aTabs">
+      <button class="on" data-p="apBat" id="aTabBat">app.bat</button>
+      <button data-p="apEnv" id="aTabEnv">app.env</button>
+      <button data-p="apCompose" class="a-docker" id="aTabCompose">docker-compose.yml</button>
+      <button data-p="apGuide">Cara pakai</button>
+    </div>
+    <div class="pane on" id="apBat">
+      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="aOutBat">Salin</button></div>
+      <pre id="aOutBat"></pre>
+    </div>
+    <div class="pane" id="apEnv">
+      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="aOutEnv">Salin</button></div>
+      <pre id="aOutEnv"></pre>
+    </div>
+    <div class="pane" id="apCompose">
+      <div class="actions" style="margin:0 0 10px"><button class="btn" data-copy="aOutCompose">Salin</button></div>
+      <pre id="aOutCompose"></pre>
+    </div>
+    <div class="pane" id="apGuide"><ol id="aGuide"></ol><p class="hint" style="margin-top:14px" id="aNotes"></p></div>
+  </section>
+</main>
+
 <footer>
   <div class="bar">
     <span id="footVer"></span>
@@ -359,6 +495,382 @@
 </footer>
 
 <div class="toast" id="toast">Disalin</div>
+
+<script type="text/plain" id="appDockerTemplate">
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+
+REM ==========================================================
+REM  APLIKASI .NET DI DOCKER (KESTREL)
+REM  Klik dua kali untuk memasang. Jalankan lagi setelah publish ulang.
+REM
+REM  Generator : DockSafe DB v{{GEN_VERSION}}
+REM  Dibuat    : {{GENERATED_AT}}
+REM ==========================================================
+
+set "NAME={{NAME}}"
+set "APP_DIR={{APP_DIR}}"
+set "APP_DLL={{APP_DLL}}"
+set "NET_VER={{NET_VER}}"
+set "PORT={{PORT}}"
+set "DB_CONTAINER={{DB_CONTAINER}}"
+set "BASE_IMAGE=mcr.microsoft.com/dotnet/aspnet:{{NET_VER}}"
+set "IMAGE=docksafe/{{NAME}}"
+set "NET=docksafe-net"
+REM Password dan pengaturan aplikasi ada di file .env dengan nama yang sama
+set "ENV_FILE=%~dpn0.env"
+set "DFILE=%~dp0{{NAME}}.Dockerfile"
+
+if not exist "%ENV_FILE%" goto :err_env
+if not exist "%APP_DIR%\%APP_DLL%" goto :err_dll
+for %%F in ("%APP_DLL%") do set "RTC=%APP_DIR%\%%~nF.runtimeconfig.json"
+if not exist "%RTC%" goto :err_rtc
+findstr /c:"includedFrameworks" "%RTC%" >nul
+if not errorlevel 1 goto :err_selfcontained
+findstr /c:"net%NET_VER%" "%RTC%" >nul
+if errorlevel 1 goto :err_version
+
+docker info >nul 2>&1
+if errorlevel 1 goto :err_docker
+
+REM Container lama hanya diganti jika dibuat oleh script ini
+docker inspect %NAME% >nul 2>&1
+if errorlevel 1 goto :owner_ok
+set "OWNER="
+for /f "delims=" %%L in ('docker inspect -f "{{index .Config.Labels \"docksafe.app\"}}" %NAME% 2^>nul') do set "OWNER=%%L"
+if not "%OWNER%"=="%NAME%" goto :err_exists
+:owner_ok
+
+echo [1/4] Download image %BASE_IMAGE% ...
+docker pull %BASE_IMAGE%
+if errorlevel 1 echo PERINGATAN: download gagal, memakai image yang sudah ada di PC ini.
+
+echo [2/4] Membuat image aplikasi ...
+>"%DFILE%" echo FROM %BASE_IMAGE%
+>>"%DFILE%" echo WORKDIR /app
+>>"%DFILE%" echo COPY --chown=$APP_UID:$APP_UID . .
+>>"%DFILE%" echo RUN mkdir -p {{MKDIR}} ^&^& chown -R $APP_UID:$APP_UID /home/app/.aspnet /app
+>>"%DFILE%" echo USER $APP_UID
+>>"%DFILE%" echo EXPOSE 8080
+>>"%DFILE%" echo ENTRYPOINT ["dotnet", "%APP_DLL%"]
+>"%DFILE%.dockerignore" echo *.env
+>>"%DFILE%.dockerignore" echo *.bat
+>>"%DFILE%.dockerignore" echo *.Dockerfile*
+>>"%DFILE%.dockerignore" echo docker-compose.yml
+docker build -t %IMAGE% -f "%DFILE%" "%APP_DIR%"
+if errorlevel 1 goto :err_build
+
+echo [3/4] Menjalankan container %NAME% ...
+docker network inspect %NET% >nul 2>&1
+if errorlevel 1 docker network create %NET% >nul
+if errorlevel 1 goto :err_network
+if not defined DB_CONTAINER goto :db_ok
+docker inspect %DB_CONTAINER% >nul 2>&1
+if errorlevel 1 goto :err_db
+docker inspect -f "{{json .NetworkSettings.Networks}}" %DB_CONTAINER% | findstr /c:"\"%NET%\"" >nul
+if not errorlevel 1 goto :db_ok
+docker network connect %NET% %DB_CONTAINER%
+if errorlevel 1 goto :err_network
+:db_ok
+docker rm -f %NAME% >nul 2>&1
+{{RUN}}
+if errorlevel 1 goto :err_run
+
+echo [4/4] Menunggu aplikasi menjawab ...
+set /a TRY=0
+:wait
+set /a TRY+=1
+curl.exe -s -o nul --max-time 5 http://127.0.0.1:%PORT%/
+if not errorlevel 1 goto :ready
+if %TRY% geq 30 goto :err_timeout
+ping -n 3 127.0.0.1 >nul
+goto :wait
+
+:ready
+echo.
+echo ==========================================================
+echo  Aplikasi %NAME% SIAP: http://localhost:%PORT%
+echo ==========================================================
+echo  Log      : docker logs -f %NAME%
+echo  Berhenti : docker stop %NAME%
+pause
+exit /b 0
+
+:err_env
+echo ERROR: File pengaturan tidak ditemukan: %ENV_FILE%
+goto :fail
+:err_dll
+echo ERROR: File tidak ditemukan: %APP_DIR%\%APP_DLL%
+goto :fail
+:err_rtc
+echo ERROR: %RTC% tidak ada. Pastikan foldernya berisi hasil publish.
+goto :fail
+:err_selfcontained
+echo ERROR: Hasil publish ini self-contained. Publish ulang dengan --self-contained false
+goto :fail
+:err_version
+echo ERROR: Aplikasi ini bukan .NET %NET_VER%. Pilih versi yang sesuai di DockSafe DB. Versi aplikasinya:
+findstr /c:"tfm" "%RTC%"
+goto :fail
+:err_docker
+echo ERROR: Docker tidak berjalan. Jalankan Docker Desktop dulu.
+goto :fail
+:err_exists
+echo ERROR: Container %NAME% sudah ada dan bukan buatan script ini. Ganti nama aplikasinya.
+goto :fail
+:err_build
+echo ERROR: Gagal membuat image. Container lama tidak diubah.
+goto :fail
+:err_network
+echo ERROR: Gagal menyiapkan jaringan Docker %NET%.
+goto :fail
+:err_db
+echo ERROR: Container database %DB_CONTAINER% tidak ditemukan. Cek dengan: docker ps -a
+goto :fail
+:err_run
+echo ERROR: Gagal menjalankan container. Port %PORT% mungkin sudah dipakai.
+goto :fail
+:err_timeout
+echo ERROR: Aplikasi belum menjawab di port %PORT%. Log terakhir:
+docker logs --tail 40 %NAME%
+goto :fail
+:fail
+pause
+exit /b 1
+</script>
+
+<script type="text/plain" id="appWindowsTemplate">
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+
+REM ==========================================================
+REM  APLIKASI .NET TANPA DOCKER (KESTREL)
+REM
+REM  Pemakaian:
+REM    {{FILE}}             -> coba jalankan di jendela ini
+REM    {{FILE}} install     -> jalan otomatis saat Windows menyala
+REM    {{FILE}} stop        -> hentikan, misalnya sebelum publish ulang
+REM    {{FILE}} start       -> jalankan lagi
+REM    {{FILE}} status      -> cek aplikasi dan log terakhir
+REM    {{FILE}} uninstall   -> hapus dari Task Scheduler
+REM  Selain mencoba dan status, buka CMD dengan "Run as administrator".
+REM
+REM  Generator : DockSafe DB v{{GEN_VERSION}}
+REM  Dibuat    : {{GENERATED_AT}}
+REM ==========================================================
+
+set "NAME={{NAME}}"
+set "APP_DIR={{APP_DIR}}"
+set "APP_DLL={{APP_DLL}}"
+set "NET_VER={{NET_VER}}"
+set "PORT={{PORT}}"
+set "ASPNETCORE_URLS={{URLS}}"
+REM 1 = PC lain di jaringan boleh mengakses
+set "LAN={{LAN}}"
+REM Folder di dalam aplikasi yang boleh ditulis aplikasi, boleh kosong
+set "DATA_DIR={{DATA_DIR}}"
+set "TASK_NAME=DockSafeApp_{{NAME}}"
+REM Password dan pengaturan aplikasi ada di file .env dengan nama yang sama
+set "ENV_FILE=%~dpn0.env"
+set "SELF=%~f0"
+set "LOG_DIR=%~dp0{{NAME}}-logs"
+set "LOG=%LOG_DIR%\app.log"
+set "STOP_FLAG=%LOG_DIR%\stop.flag"
+set "DLL_PATH=%APP_DIR%\%APP_DLL%"
+set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
+
+if /i "%~1"=="service"   goto :service
+if /i "%~1"=="install"   goto :install
+if /i "%~1"=="start"     goto :start
+if /i "%~1"=="stop"      goto :stop
+if /i "%~1"=="status"    goto :status
+if /i "%~1"=="uninstall" goto :uninstall
+if not "%~1"=="" goto :err_command
+
+REM ---------- Coba di jendela ini ----------
+call :check
+if errorlevel 1 goto :fail
+call :port_free
+if errorlevel 1 goto :fail
+call :load_env
+cd /d "%APP_DIR%"
+echo Buka http://localhost:%PORT% di browser. Tekan Ctrl+C untuk berhenti.
+"%DOTNET%" "%DLL_PATH%"
+pause
+exit /b
+
+REM ---------- Dipanggil Task Scheduler ----------
+:service
+if not exist "%ENV_FILE%" exit /b 1
+call :load_env
+cd /d "%APP_DIR%"
+if errorlevel 1 exit /b 1
+:service_loop
+if exist "%STOP_FLAG%" exit /b 0
+if exist "%LOG%" for %%F in ("%LOG%") do if %%~zF gtr 10485760 move /y "%LOG%" "%LOG%.old" >nul
+"%DOTNET%" "%DLL_PATH%" >>"%LOG%" 2>&1
+REM Aplikasi berhenti sendiri: tunggu 5 detik, lalu jalankan lagi
+ping -n 6 127.0.0.1 >nul
+goto :service_loop
+
+:install
+call :admin
+if errorlevel 1 goto :fail
+call :check
+if errorlevel 1 goto :fail
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
+REM Aplikasi jalan sebagai LOCAL SERVICE, akun Windows dengan hak terbatas
+icacls "%APP_DIR%" /grant "*S-1-5-19:(OI)(CI)RX" >nul
+if errorlevel 1 goto :err_acl
+icacls "%SELF%" /grant "*S-1-5-19:RX" >nul
+if errorlevel 1 goto :err_acl
+icacls "%LOG_DIR%" /grant "*S-1-5-19:(OI)(CI)M" >nul
+if errorlevel 1 goto :err_acl
+icacls "%ENV_FILE%" /inheritance:r /grant:r "*S-1-5-19:R" "*S-1-5-18:F" "*S-1-5-32-544:F" "%USERDOMAIN%\%USERNAME%:M" >nul
+if errorlevel 1 goto :err_acl
+if not defined DATA_DIR goto :acl_ok
+if not exist "%APP_DIR%\%DATA_DIR%" mkdir "%APP_DIR%\%DATA_DIR%"
+icacls "%APP_DIR%\%DATA_DIR%" /grant "*S-1-5-19:(OI)(CI)M" >nul
+if errorlevel 1 goto :err_acl
+:acl_ok
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $a = New-ScheduledTaskAction -Execute $env:SELF -Argument 'service'; $t = New-ScheduledTaskTrigger -AtStartup; $p = New-ScheduledTaskPrincipal -UserId 'LOCALSERVICE' -LogonType ServiceAccount; $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero); Register-ScheduledTask -TaskName $env:TASK_NAME -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null"
+if errorlevel 1 goto :err_task
+netsh advfirewall firewall delete rule name="%TASK_NAME%" >nul 2>&1
+if "%LAN%"=="1" netsh advfirewall firewall add rule name="%TASK_NAME%" dir=in action=allow protocol=TCP localport=%PORT% profile=private,domain >nul
+goto :start_now
+
+:start
+call :admin
+if errorlevel 1 goto :fail
+call :check
+if errorlevel 1 goto :fail
+:start_now
+call :stop_app
+call :port_free
+if errorlevel 1 goto :fail
+del /q "%STOP_FLAG%" >nul 2>&1
+schtasks /run /tn "%TASK_NAME%" >nul
+if errorlevel 1 goto :err_task
+echo Menunggu aplikasi menjawab ...
+set /a TRY=0
+:wait
+set /a TRY+=1
+curl.exe -s -o nul --max-time 5 http://127.0.0.1:%PORT%/
+if not errorlevel 1 goto :ready
+if %TRY% geq 30 goto :err_timeout
+ping -n 3 127.0.0.1 >nul
+goto :wait
+:ready
+echo Aplikasi %NAME% SIAP: http://localhost:%PORT%
+echo Log: %LOG%
+pause
+exit /b 0
+
+:stop
+call :admin
+if errorlevel 1 goto :fail
+call :stop_app
+echo Aplikasi %NAME% berhenti. Jalankan lagi dengan: %~nx0 start
+pause
+exit /b 0
+
+:status
+curl.exe -s -o nul --max-time 5 http://127.0.0.1:%PORT%/
+if errorlevel 1 (echo Port %PORT%: TIDAK menjawab) else (echo Port %PORT%: menjawab)
+schtasks /query /tn "%TASK_NAME%"
+call :tail
+pause
+exit /b 0
+
+:uninstall
+call :admin
+if errorlevel 1 goto :fail
+call :stop_app
+schtasks /delete /tn "%TASK_NAME%" /f
+netsh advfirewall firewall delete rule name="%TASK_NAME%" >nul 2>&1
+echo File aplikasi, data, dan log tidak dihapus.
+pause
+exit /b 0
+
+REM ======================== UMUM ============================
+:stop_app
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
+>"%STOP_FLAG%" echo stop
+schtasks /end /tn "%TASK_NAME%" >nul 2>&1
+powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'dotnet.exe' -and $_.CommandLine -and $_.CommandLine.IndexOf($env:DLL_PATH, [StringComparison]::OrdinalIgnoreCase) -ge 0 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+ping -n 3 127.0.0.1 >nul
+exit /b 0
+
+:load_env
+for /f "usebackq eol=# tokens=1,* delims==" %%A in ("%ENV_FILE%") do set "%%A=%%B"
+exit /b 0
+
+:tail
+if exist "%LOG%" powershell -NoProfile -Command "Get-Content -LiteralPath $env:LOG -Tail 40"
+exit /b 0
+
+:admin
+fltmc >nul 2>&1
+if not errorlevel 1 exit /b 0
+echo ERROR: Buka CMD dengan "Run as administrator", lalu jalankan lagi.
+exit /b 1
+
+:port_free
+powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort $env:PORT -State Listen -ErrorAction SilentlyContinue) { exit 1 }"
+if not errorlevel 1 exit /b 0
+echo ERROR: Port %PORT% sudah dipakai program lain. Jika aplikasi ini sudah terpasang, jalankan: %~nx0 stop
+exit /b 1
+
+:check
+if not exist "%ENV_FILE%" (
+    echo ERROR: File pengaturan tidak ditemukan: %ENV_FILE%
+    exit /b 1
+)
+if not exist "%DLL_PATH%" (
+    echo ERROR: File tidak ditemukan: %DLL_PATH%
+    exit /b 1
+)
+for %%F in ("%APP_DLL%") do set "RTC=%APP_DIR%\%%~nF.runtimeconfig.json"
+if not exist "%RTC%" (
+    echo ERROR: %RTC% tidak ada. Pastikan foldernya berisi hasil publish.
+    exit /b 1
+)
+findstr /c:"includedFrameworks" "%RTC%" >nul
+if not errorlevel 1 (
+    echo ERROR: Hasil publish ini self-contained. Publish ulang dengan --self-contained false
+    exit /b 1
+)
+findstr /c:"net%NET_VER%" "%RTC%" >nul
+if errorlevel 1 (
+    echo ERROR: Aplikasi ini bukan .NET %NET_VER%. Pilih versi yang sesuai di DockSafe DB. Versi aplikasinya:
+    findstr /c:"tfm" "%RTC%"
+    exit /b 1
+)
+if not exist "%DOTNET%" goto :no_runtime
+"%DOTNET%" --list-runtimes | findstr /b /c:"Microsoft.AspNetCore.App %NET_VER%." >nul
+if not errorlevel 1 exit /b 0
+:no_runtime
+echo ERROR: ASP.NET Core Runtime %NET_VER% x64 belum terpasang. Download di:
+echo     https://dotnet.microsoft.com/download/dotnet/%NET_VER%
+exit /b 1
+
+:err_command
+echo ERROR: Perintah tidak dikenal. Pilihan: install, start, stop, status, uninstall
+goto :fail
+:err_acl
+echo ERROR: Gagal mengatur izin folder.
+goto :fail
+:err_task
+echo ERROR: Task Scheduler gagal. Pasang dulu dengan: %~nx0 install
+goto :fail
+:err_timeout
+echo ERROR: Aplikasi belum menjawab di port %PORT%. Log terakhir:
+call :tail
+goto :fail
+:fail
+pause
+exit /b 1
+</script>
 
 <script type="text/plain" id="batTemplate">
 @echo off
@@ -1104,7 +1616,61 @@ exit /b 0
     ["Data ada di volume ", "Data is in the volume "],
     [". Perintah docker rm tidak menghapus data, sedangkan docker volume rm menghapusnya.", ". docker rm keeps the data, while docker volume rm deletes it."],
     ["PostgreSQL 17 (alpine, lebih kecil)", "PostgreSQL 17 (alpine, smaller)"],
-    ["PostgreSQL 16 (alpine, lebih kecil)", "PostgreSQL 16 (alpine, smaller)"]
+    ["PostgreSQL 16 (alpine, lebih kecil)", "PostgreSQL 16 (alpine, smaller)"],
+    ["Aplikasi .NET", ".NET App"],
+    ["Aplikasi .NET (Kestrel)", ".NET app (Kestrel)"],
+    ["Cara menjalankan", "How to run it"],
+    ["Dengan Docker", "With Docker"],
+    ["Tanpa Docker", "Without Docker"],
+    ["Hasil publish", "Publish output"],
+    ["Folder hasil publish", "Publish output folder"],
+    ["Isi folder ini dibuat dengan", "This folder is created with"],
+    ["atau Publish di Visual Studio.", "or Publish in Visual Studio."],
+    ["File .dll utama", "Main .dll file"],
+    ["Versi .NET", ".NET version"],
+    [".NET 9 (tidak didukung lagi)", ".NET 9 (no longer supported)"],
+    [".NET 8 (tidak didukung lagi)", ".NET 8 (no longer supported)"],
+    ["Besar kecil huruf nama .dll harus sama persis. Aplikasi .NET Framework 4.x tidak bisa memakai menu ini.", "The .dll name is case-sensitive. .NET Framework 4.x apps cannot use this page."],
+    ["Aplikasi", "App"],
+    ["Nama aplikasi", "App name"],
+    ["Port di PC ini", "Port on this PC"],
+    ["Folder data di dalam aplikasi", "Data folder inside the app"],
+    ["Koneksi database", "Database connection"],
+    ["Tidak diatur di sini", "Not set here"],
+    ["Lokasi database", "Database location"],
+    ["Container Docker di PC ini", "Docker container on this PC"],
+    ["Terpasang langsung di PC ini", "Installed directly on this PC"],
+    ["Server lain", "Another server"],
+    ["Nama container database", "Database container name"],
+    ["Alamat server", "Server address"],
+    ["Port database", "Database port"],
+    ["Nama database", "Database name"],
+    ["Nama connection string", "Connection string name"],
+    ["Harus sama dengan nama di", "Must match the name in"],
+    [". Nilai dari sini menggantikan yang ada di file itu.", ". The value from here replaces the one in that file."],
+    ["Folder hasil publish harus path lengkap, misalnya C:\\apps\\myapp\\publish.", "The publish folder must be a full path, for example C:\\apps\\myapp\\publish."],
+    ["File utama harus nama file .dll, tanpa folder.", "The main file must be a .dll file name, without a folder."],
+    ["Nama aplikasi hanya boleh huruf kecil, angka, - dan _.", "App names can only use lowercase letters, digits, - and _."],
+    ["Folder data hanya boleh huruf, angka, _ . - dan /, misalnya wwwroot/uploads.", "The data folder can only use letters, digits, _ . - and /, for example wwwroot/uploads."],
+    ["Batas RAM untuk aplikasi .NET minimal 128 MB.", "The RAM limit for a .NET app must be at least 128 MB."],
+    ["Alamat server wajib diisi, tanpa port.", "Server address is required, without a port."],
+    ["Nama database dan user wajib diisi, tanpa tanda kutip ganda (\").", "Database name and user are required, without double quotes (\")."],
+    ["Nama connection string hanya boleh huruf, angka, dan _.", "The connection string name can only use letters, digits, and _."],
+    ["Aplikasi jalan di container Linux. Cocok jika database juga di Docker.", "The app runs in a Linux container. A good fit when the database is in Docker too."],
+    ["Aplikasi jalan langsung di Windows lewat Task Scheduler, menyala otomatis bersama PC. RAM lebih hemat, tetapi ASP.NET Core Runtime harus dipasang.", "The app runs directly on Windows through Task Scheduler and starts with the PC. It uses less RAM, but the ASP.NET Core Runtime must be installed."],
+    ["Untuk file unggahan, misalnya wwwroot/uploads. Folder lain di dalam container kembali seperti hasil publish setiap kali diperbarui.", "For uploaded files, for example wwwroot/uploads. Other folders in the container go back to the publish output on every update."],
+    ["Untuk file unggahan, misalnya wwwroot/uploads. Aplikasi hanya boleh menulis di folder ini.", "For uploaded files, for example wwwroot/uploads. The app can only write to this folder."],
+    ["Simpan file .bat dan .env di satu folder, di luar folder hasil publish.", "Save the .bat and .env files in one folder, outside the publish folder."],
+    ["Buka Docker Desktop, lalu klik dua kali file .bat. Tunggu sampai muncul tulisan SIAP.", "Open Docker Desktop, then double-click the .bat file. Wait until it says READY."],
+    ["Setelah publish ulang, klik dua kali file .bat yang sama. Container lama diganti, isi folder data tetap ada.", "After publishing again, double-click the same .bat file. The old container is replaced and the data folder is kept."],
+    ["Docker Compose adalah pilihan lain. Pakai salah satu saja, jangan keduanya.", "Docker Compose is an alternative. Use one or the other, not both."],
+    ["Pasang ASP.NET Core Runtime x64 sesuai versi aplikasi dari dotnet.microsoft.com.", "Install the ASP.NET Core Runtime x64 that matches the app version from dotnet.microsoft.com."],
+    ["Simpan file .bat dan .env di satu folder, di luar folder hasil publish dan bukan di drive jaringan.", "Save the .bat and .env files in one folder, outside the publish folder and not on a network drive."],
+    ["Klik dua kali file .bat untuk mencoba. Jika aplikasinya terbuka di browser, tekan Ctrl+C.", "Double-click the .bat file to try it. Once the app opens in the browser, press Ctrl+C."],
+    ["Buka CMD dengan Run as administrator, lalu pasang dengan perintah: ", "Open CMD with Run as administrator, then install with: "],
+    ["Untuk memperbarui: jalankan perintah stop, publish ulang, lalu start.", "To update: run the stop command, publish again, then run start."],
+    ["Aplikasi dibuka lewat HTTP. Untuk akses dari internet, pasang HTTPS dengan reverse proxy di depannya.", "The app is served over HTTP. For internet access, put a reverse proxy with HTTPS in front of it."],
+    [".NET 8 dan 9 tidak mendapat perbaikan keamanan lagi sejak 10 November 2026. Sebaiknya naikkan aplikasi ke .NET 10.", ".NET 8 and 9 stopped receiving security fixes on November 10, 2026. Upgrading the app to .NET 10 is recommended."]
   ];
   // Teks di dalam file hasil generator
   var SCRIPT_EN = [
@@ -1250,9 +1816,59 @@ exit /b 0
     ["Port hanya bisa diakses dari PC ini. Untuk PC lain, ubah \"Akses port\" lalu buat ulang container.", "This port is only reachable from this PC. For other PCs, change \"Port access\" and recreate the container."],
     ["Dari PC lain di jaringan: ganti localhost dengan IP server ini,", "From other PCs on the network: replace localhost with this server's IP,"],
     ["dan buka port ", "and open port "],
-    [" di Windows Firewall.", " in Windows Firewall."]
+    [" di Windows Firewall.", " in Windows Firewall."],
+    ["APLIKASI .NET DI DOCKER (KESTREL)", ".NET APP IN DOCKER (KESTREL)"],
+    ["APLIKASI .NET TANPA DOCKER (KESTREL)", ".NET APP WITHOUT DOCKER (KESTREL)"],
+    ["Klik dua kali untuk memasang. Jalankan lagi setelah publish ulang.", "Double-click to install. Run it again after publishing a new version."],
+    ["Password dan pengaturan aplikasi ada di file .env dengan nama yang sama", "The password and app settings are in the .env file with the same name"],
+    ["Container lama hanya diganti jika dibuat oleh script ini", "The old container is only replaced if this script created it"],
+    ["PERINGATAN: download gagal, memakai image yang sudah ada di PC ini.", "WARNING: download failed, using the image already on this PC."],
+    ["Download image %BASE_IMAGE%", "Downloading image %BASE_IMAGE%"],
+    ["Membuat image aplikasi ...", "Building the app image ..."],
+    ["Menjalankan container %NAME% ...", "Starting container %NAME% ..."],
+    ["Menunggu aplikasi menjawab ...", "Waiting for the app to respond ..."],
+    ["Aplikasi %NAME% SIAP", "App %NAME% is READY"],
+    ["echo  Berhenti : docker", "echo  Stop     : docker"],
+    ["File pengaturan tidak ditemukan:", "Settings file not found:"],
+    ["File tidak ditemukan: %", "File not found: %"],
+    ["tidak ada. Pastikan foldernya berisi hasil publish.", "is missing. Make sure the folder holds the publish output."],
+    ["Hasil publish ini self-contained. Publish ulang dengan", "This publish output is self-contained. Publish again with"],
+    ["Aplikasi ini bukan .NET %NET_VER%. Pilih versi yang sesuai di DockSafe DB. Versi aplikasinya:", "This app is not .NET %NET_VER%. Choose the matching version in DockSafe DB. The app's version:"],
+    ["sudah ada dan bukan buatan script ini. Ganti nama aplikasinya.", "already exists and was not created by this script. Change the app name."],
+    ["Gagal membuat image. Container lama tidak diubah.", "Could not build the image. The old container was not changed."],
+    ["Gagal menyiapkan jaringan Docker %NET%.", "Could not set up the Docker network %NET%."],
+    ["Container database %DB_CONTAINER% tidak ditemukan. Cek dengan:", "Database container %DB_CONTAINER% was not found. Check with:"],
+    ["Gagal menjalankan container. Port %PORT% mungkin sudah dipakai.", "Could not start the container. Port %PORT% may already be in use."],
+    ["Aplikasi belum menjawab di port %PORT%. Log terakhir:", "The app is not responding on port %PORT%. Latest log:"],
+    ["-> coba jalankan di jendela ini", "-> try it in this window"],
+    ["-> jalan otomatis saat Windows menyala", "-> start automatically with Windows"],
+    ["-> hentikan, misalnya sebelum publish ulang", "-> stop, for example before publishing again"],
+    ["-> jalankan lagi", "-> start again"],
+    ["-> cek aplikasi dan log terakhir", "-> check the app and the latest log"],
+    ["Selain mencoba dan status, buka CMD dengan \"Run as administrator\".", "Except for trying it and status, open CMD with \"Run as administrator\"."],
+    ["1 = PC lain di jaringan boleh mengakses", "1 = other PCs on the network can connect"],
+    ["Folder di dalam aplikasi yang boleh ditulis aplikasi, boleh kosong", "Folder inside the app that the app can write to, may be empty"],
+    ["Coba di jendela ini", "Try it in this window"],
+    ["Buka http://localhost:%PORT% di browser. Tekan Ctrl+C untuk berhenti.", "Open http://localhost:%PORT% in a browser. Press Ctrl+C to stop."],
+    ["Dipanggil Task Scheduler", "Called by Task Scheduler"],
+    ["Aplikasi berhenti sendiri: tunggu 5 detik, lalu jalankan lagi", "The app stopped by itself: wait 5 seconds, then start it again"],
+    ["Aplikasi jalan sebagai LOCAL SERVICE, akun Windows dengan hak terbatas", "The app runs as LOCAL SERVICE, a Windows account with limited rights"],
+    ["Aplikasi %NAME% berhenti. Jalankan lagi dengan:", "App %NAME% stopped. Start it again with:"],
+    ["Port %PORT%: TIDAK menjawab", "Port %PORT%: NOT responding"],
+    ["Port %PORT%: menjawab", "Port %PORT%: responding"],
+    ["File aplikasi, data, dan log tidak dihapus.", "App files, data, and logs were not deleted."],
+    ["Buka CMD dengan \"Run as administrator\", lalu jalankan lagi.", "Open CMD with \"Run as administrator\", then run this again."],
+    ["Port %PORT% sudah dipakai program lain. Jika aplikasi ini sudah terpasang, jalankan:", "Port %PORT% is used by another program. If this app is already installed, run:"],
+    ["belum terpasang. Download di:", "is not installed. Download it at:"],
+    ["Perintah tidak dikenal. Pilihan:", "Unknown command. Options:"],
+    ["Gagal mengatur izin folder.", "Could not set folder permissions."],
+    ["Task Scheduler gagal. Pasang dulu dengan:", "Task Scheduler failed. Install first with:"],
+    ["# Pengaturan aplikasi, berisi password. Jangan dibagikan atau diunggah.", "# App settings, including the password. Do not share or upload this file."],
+    ["# Pengaturan appsettings.json lain bisa ditambahkan, misalnya", "# Other appsettings.json settings can be added, for example"],
+    ["File ini berisi password. Simpan di luar folder hasil publish.", "This file contains a password. Keep it outside the publish folder."],
+    ["Jalankan sekali sebelum docker compose up -d --build:", "Run once before docker compose up -d --build:"]
   ];
-  var CHANGELOG_EN = {"1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -1282,9 +1898,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.9.2';
-  var GEN_BUILD   = '2026-12-22 16:00';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.10.0';
+  var GEN_BUILD   = '2026-12-23 14:15';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.10.0', '2026-12-23', 'Menu Aplikasi .NET: menjalankan hasil publish ASP.NET Core (Kestrel) di Docker, atau langsung di Windows tanpa Docker.'],
     ['1.9.2', '2026-12-22', 'Batas RAM hanya menerima angka, dengan pilihan satuan MB atau GB dan keterangan yang mengikuti isian.'],
     ['1.9.1', '2026-12-22', 'Ikon mata untuk menampilkan password dan ikon buat password acak sekarang ada di dalam kolom password.'],
     ['1.9.0', '2026-12-22', 'Pilihan bahasa saat pertama dibuka, Bahasa Indonesia atau English, dan tombol ganti bahasa di header. Halaman dan semua file hasil generator mengikuti bahasa yang dipilih.'],
@@ -1926,6 +2543,205 @@ exit /b 0
     });
   });
 
+  // ====================== APLIKASI .NET ======================
+  var aMode = 'docker', aDbPrev = 'postgres';
+  var aFields = ['A_DIR','A_DLL','A_VERSION','A_NAME','A_PORT','A_BIND','A_ENV','A_DATA','A_MEMORY','A_MEM_UNIT','A_RESTART','A_TZ','A_DB','A_DB_LOC','A_DB_CONTAINER','A_DB_HOST','A_DB_PORT','A_DB_NAME','A_DB_USER','A_DB_PASS','A_CS'];
+  var aDbDefaults = {
+    postgres: {A_DB_CONTAINER:'postgres', A_DB_PORT:'5432', A_DB_USER:'postgres'},
+    mssql:    {A_DB_CONTAINER:'sqlserver', A_DB_PORT:'1433', A_DB_USER:'sa'}
+  };
+
+  function aDir(){ return cv('A_DIR').replace(/\//g, '\\').replace(/\\+$/, ''); }
+  function aData(){ return cv('A_DATA').replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''); }
+  function aMem(){ var n = cv('A_MEMORY').replace(/\D/g, ''); return n ? parseInt(n, 10) + cv('A_MEM_UNIT') : ''; }
+  function aUsesDbContainer(){ return aMode === 'docker' && cv('A_DB') !== 'none' && cv('A_DB_LOC') === 'container'; }
+  function aBase(){ return 'app-' + (cv('A_NAME') || 'dotnet'); }
+
+  // nilai yang memuat tanda khusus connection string harus diapit kutip
+  function csVal(x){ return /[;=']/.test(x) ? '"' + x + '"' : x; }
+
+  function aConn(){
+    var pg = cv('A_DB') === 'postgres', host, port = cv('A_DB_PORT');
+    if (aUsesDbContainer()){ host = cv('A_DB_CONTAINER'); port = pg ? '5432' : '1433'; }
+    else if (cv('A_DB_LOC') === 'server') host = cv('A_DB_HOST');
+    else host = aMode === 'docker' ? 'host.docker.internal' : 'localhost';
+    var user = csVal(cv('A_DB_USER')), pass = csVal($('A_DB_PASS').value), db = csVal(cv('A_DB_NAME'));
+    return pg ? 'Host=' + host + ';Port=' + port + ';Database=' + db + ';Username=' + user + ';Password=' + pass
+      : 'Server=' + host + ',' + port + ';Database=' + db + ';User Id=' + user + ';Password=' + pass + ';TrustServerCertificate=True';
+  }
+
+  function aEnvVars(){
+    var e = [['ASPNETCORE_ENVIRONMENT', cv('A_ENV')]];
+    if (aMode === 'docker') e.push(['TZ', cv('A_TZ')]);
+    if (cv('A_DB') !== 'none') e.push(['ConnectionStrings__' + cv('A_CS'), aConn()]);
+    return e;
+  }
+
+  function aBuildEnv(){
+    return trScript('# Pengaturan aplikasi, berisi password. Jangan dibagikan atau diunggah.\n# Pengaturan appsettings.json lain bisa ditambahkan, misalnya Logging__LogLevel__Default=Warning') + '\n' +
+      aEnvVars().map(function(e){ return e[0] + '=' + e[1]; }).join('\n') + '\n';
+  }
+
+  // folder yang harus sudah ada di image supaya volume-nya bisa ditulis aplikasi
+  function aMkdir(){ return '/home/app/.aspnet/DataProtection-Keys' + (aData() ? ' /app/' + aData() : ''); }
+  function aMounts(){
+    var m = [cv('A_NAME') + '-keys:/home/app/.aspnet/DataProtection-Keys'];
+    if (aData()) m.push(cv('A_NAME') + '-data:/app/' + aData());
+    return m;
+  }
+
+  function aFill(id, vals){
+    var out = trScript($(id).textContent.replace(/^\s*\n/, ''));
+    Object.keys(vals).forEach(function(k){ out = out.split('{{' + k + '}}').join(vals[k]); });
+    return out;
+  }
+
+  function aBuildBat(){
+    var vals = {
+      GEN_VERSION: GEN_VERSION, GENERATED_AT: nowStamp(), FILE: aBase() + '.bat', NAME: cv('A_NAME'),
+      APP_DIR: batEsc(aDir()), APP_DLL: batEsc(cv('A_DLL')), NET_VER: cv('A_VERSION'), PORT: cv('A_PORT')
+    };
+    if (aMode === 'windows'){
+      vals.LAN = cv('A_BIND') === 'lan' ? '1' : '0';
+      vals.URLS = 'http://' + (vals.LAN === '1' ? '*' : 'localhost') + ':' + cv('A_PORT');
+      vals.DATA_DIR = aData().replace(/\//g, '\\');
+      return aFill('appWindowsTemplate', vals);
+    }
+    var run = ['docker run -d --name %NAME% --restart ' + cv('A_RESTART'), '--label docksafe.app=%NAME%', '--network %NET%',
+      '-p ' + (cv('A_BIND') === 'lan' ? '' : '127.0.0.1:') + '%PORT%:8080'];
+    if (aMem()) run.push('--memory ' + aMem());
+    run.push('--env-file "%ENV_FILE%"');
+    aMounts().forEach(function(m){ run.push('-v ' + m); });
+    run.push('%IMAGE%');
+    vals.RUN = run.join(' ^\n    ');
+    vals.MKDIR = aMkdir();
+    vals.DB_CONTAINER = aUsesDbContainer() ? cv('A_DB_CONTAINER') : '';
+    return aFill('appDockerTemplate', vals);
+  }
+
+  function aBuildCompose(){
+    var n = cv('A_NAME'), L = [];
+    L.push('# Generator : DockSafe DB v' + GEN_VERSION);
+    L.push('# Dibuat    : ' + nowStamp());
+    L.push('# File ini berisi password. Simpan di luar folder hasil publish.');
+    L.push('# Jalankan sekali sebelum docker compose up -d --build:');
+    L.push('#   docker network create docksafe-net');
+    if (aUsesDbContainer()) L.push('#   docker network connect docksafe-net ' + cv('A_DB_CONTAINER'));
+    L.push('');
+    L.push('services:');
+    L.push('  ' + n + ':');
+    L.push('    build:');
+    L.push('      context: ' + yq(aDir()));
+    L.push('      dockerfile_inline: |');
+    ['FROM mcr.microsoft.com/dotnet/aspnet:' + cv('A_VERSION'), 'WORKDIR /app', 'COPY --chown=$$APP_UID:$$APP_UID . .',
+     'RUN mkdir -p ' + aMkdir() + ' && chown -R $$APP_UID:$$APP_UID /home/app/.aspnet /app', 'USER $$APP_UID', 'EXPOSE 8080',
+     'ENTRYPOINT ["dotnet", "' + cv('A_DLL').replace(/\$/g, '$$$$') + '"]'].forEach(function(x){ L.push('        ' + x); });
+    L.push('    image: docksafe/' + n);
+    L.push('    container_name: ' + n);
+    L.push('    restart: ' + (cv('A_RESTART') === 'no' ? '"no"' : cv('A_RESTART')));
+    L.push('    ports:');
+    L.push('      - "' + (cv('A_BIND') === 'lan' ? '' : '127.0.0.1:') + cv('A_PORT') + ':8080"');
+    L.push('    environment:');
+    aEnvVars().forEach(function(e){ L.push('      ' + e[0] + ': ' + yq(e[1])); });
+    L.push('    volumes:');
+    aMounts().forEach(function(m){ L.push('      - ' + yq(m)); });
+    if (aMem()) L.push('    mem_limit: ' + aMem());
+    L.push('');
+    L.push('volumes:');
+    aMounts().forEach(function(m){ var v = m.split(':')[0]; L.push('  ' + v + ':'); L.push('    name: ' + v); });
+    L.push('');
+    L.push('networks:');
+    L.push('  default:');
+    L.push('    name: docksafe-net');
+    L.push('    external: true');
+    return trScript(L.join('\n')) + '\n';
+  }
+
+  function aValidate(){
+    var msgs = [], port = parseInt(cv('A_PORT'), 10), host = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
+    if (!/^[a-zA-Z]:\\[^"<>|?*:]+$/.test(aDir())) msgs.push(T('Folder hasil publish harus path lengkap, misalnya C:\\apps\\myapp\\publish.'));
+    if (!/^[^"<>|?*:\\\/&^]+\.dll$/i.test(cv('A_DLL'))) msgs.push(T('File utama harus nama file .dll, tanpa folder.'));
+    if (!/^[a-z0-9]+([_-][a-z0-9]+)*$/.test(cv('A_NAME'))) msgs.push(T('Nama aplikasi hanya boleh huruf kecil, angka, - dan _.'));
+    if (!(port >= 1 && port <= 65535)) msgs.push(T('Port harus 1 sampai 65535.'));
+    if (aData() && (!/^[a-zA-Z0-9_.\/-]+$/.test(aData()) || /(^|\/)\.{1,2}(\/|$)/.test(aData()))) msgs.push(T('Folder data hanya boleh huruf, angka, _ . - dan /, misalnya wwwroot/uploads.'));
+    if (aMode === 'docker' && aMem() && parseInt(aMem(), 10) * (cv('A_MEM_UNIT') === 'g' ? 1024 : 1) < 128) msgs.push(T('Batas RAM untuk aplikasi .NET minimal 128 MB.'));
+    if (cv('A_DB') !== 'none'){
+      if (aUsesDbContainer() && !host.test(cv('A_DB_CONTAINER'))) msgs.push(T('Nama container hanya boleh huruf, angka, _ . - dan diawali huruf/angka.'));
+      if (cv('A_DB_LOC') === 'server' && !host.test(cv('A_DB_HOST'))) msgs.push(T('Alamat server wajib diisi, tanpa port.'));
+      if (!aUsesDbContainer() && !(+cv('A_DB_PORT') >= 1 && +cv('A_DB_PORT') <= 65535)) msgs.push(T('Port harus 1 sampai 65535.'));
+      if (!cv('A_DB_NAME') || !cv('A_DB_USER') || /"/.test(cv('A_DB_NAME') + cv('A_DB_USER'))) msgs.push(T('Nama database dan user wajib diisi, tanpa tanda kutip ganda (").'));
+      if (!$('A_DB_PASS').value) msgs.push(T('Password wajib diisi.'));
+      if (/["\s]/.test($('A_DB_PASS').value)) msgs.push(T('Password tidak boleh berisi spasi atau tanda kutip ganda (").'));
+      if (!/^[a-zA-Z0-9_]+$/.test(cv('A_CS'))) msgs.push(T('Nama connection string hanya boleh huruf, angka, dan _.'));
+    }
+    msgs = msgs.filter(function(m, i){ return msgs.indexOf(m) === i; });
+    $('aWarn').innerHTML = msgs.join('<br>');
+    $('aWarn').classList.toggle('show', msgs.length > 0);
+    return msgs.length === 0;
+  }
+
+  function aRender(){
+    var docker = aMode === 'docker', f = aBase() + '.bat', eol = /^[89]\./.test(cv('A_VERSION'));
+    document.body.classList.toggle('a-is-windows', !docker);
+    if (!docker && $('apCompose').classList.contains('on')) $('aTabs').children[0].click();
+    $('aDbBox').style.display = cv('A_DB') === 'none' ? 'none' : '';
+    $('aDbContainerBox').style.display = aUsesDbContainer() ? '' : 'none';
+    $('aDbHostBox').style.display = cv('A_DB_LOC') === 'server' ? '' : 'none';
+    $('aDbPortBox').style.display = aUsesDbContainer() ? 'none' : '';
+    $('aModeHint').textContent = docker ? T('Aplikasi jalan di container Linux. Cocok jika database juga di Docker.')
+      : T('Aplikasi jalan langsung di Windows lewat Task Scheduler, menyala otomatis bersama PC. RAM lebih hemat, tetapi ASP.NET Core Runtime harus dipasang.');
+    $('aDataHint').textContent = docker ? T('Untuk file unggahan, misalnya wwwroot/uploads. Folder lain di dalam container kembali seperti hasil publish setiap kali diperbarui.')
+      : T('Untuk file unggahan, misalnya wwwroot/uploads. Aplikasi hanya boleh menulis di folder ini.');
+    $('aOutBat').textContent = aBuildBat();
+    $('aOutEnv').textContent = aBuildEnv();
+    $('aOutCompose').textContent = aBuildCompose();
+    $('aTabBat').textContent = f;
+    $('aTabEnv').textContent = aBase() + '.env';
+    $('aDlBat').textContent = 'Download ' + f;
+    $('aDlEnv').textContent = 'Download ' + aBase() + '.env';
+    var steps = docker ? [
+      T('Simpan file .bat dan .env di satu folder, di luar folder hasil publish.'),
+      T('Buka Docker Desktop, lalu klik dua kali file .bat. Tunggu sampai muncul tulisan SIAP.'),
+      T('Setelah publish ulang, klik dua kali file .bat yang sama. Container lama diganti, isi folder data tetap ada.'),
+      T('Docker Compose adalah pilihan lain. Pakai salah satu saja, jangan keduanya.')
+    ] : [
+      T('Pasang ASP.NET Core Runtime x64 sesuai versi aplikasi dari dotnet.microsoft.com.'),
+      T('Simpan file .bat dan .env di satu folder, di luar folder hasil publish dan bukan di drive jaringan.'),
+      T('Klik dua kali file .bat untuk mencoba. Jika aplikasinya terbuka di browser, tekan Ctrl+C.'),
+      T('Buka CMD dengan Run as administrator, lalu pasang dengan perintah: ') + f + ' install',
+      T('Untuk memperbarui: jalankan perintah stop, publish ulang, lalu start.')
+    ];
+    $('aGuide').innerHTML = '';
+    steps.forEach(function(x){ var li = document.createElement('li'); li.textContent = x; $('aGuide').appendChild(li); });
+    var notes = [T('Aplikasi dibuka lewat HTTP. Untuk akses dari internet, pasang HTTPS dengan reverse proxy di depannya.')];
+    if (eol) notes.unshift(T('.NET 8 dan 9 tidak mendapat perbaikan keamanan lagi sejak 10 November 2026. Sebaiknya naikkan aplikasi ke .NET 10.'));
+    $('aNotes').textContent = notes.join(' ');
+    aValidate();
+  }
+
+  $('A_MEMORY').addEventListener('input', function(){
+    var bersih = this.value.replace(/\D/g, '');
+    if (bersih !== this.value) this.value = bersih;
+  });
+  $('A_DB').addEventListener('change', function(){
+    var now = cv('A_DB');
+    if (now === 'none') return;
+    Object.keys(aDbDefaults[now]).forEach(function(k){
+      if (!cv(k) || cv(k) === aDbDefaults[aDbPrev][k]) $(k).value = aDbDefaults[now][k];
+    });
+    aDbPrev = now;
+  });
+  aFields.forEach(function(id){ $(id).addEventListener('input', aRender); $(id).addEventListener('change', aRender); });
+  $('aMode').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    aMode = b.dataset.v;
+    [].forEach.call(this.children, function(x){ x.classList.toggle('on', x === b); });
+    aRender();
+  });
+  $('aDlBat').addEventListener('click', function(){ if (aValidate()) download(aBase() + '.bat', aBuildBat()); });
+  $('aDlEnv').addEventListener('click', function(){ if (aValidate()) download(aBase() + '.env', aBuildEnv()); });
+  $('aDlCompose').addEventListener('click', function(){ if (aValidate()) download('docker-compose.yml', aBuildCompose()); });
+
   // ===================== PILIH BAHASA =====================
   function setLang(l){
     LANG = l === 'en' ? 'en' : 'id';
@@ -1935,6 +2751,7 @@ exit /b 0
     cFillVersions();
     cRender();
     render();
+    aRender();
     syncPassIcons();
     document.querySelectorAll('#langSwitch button').forEach(function(b){
       b.classList.toggle('on', b.dataset.lang === LANG);
