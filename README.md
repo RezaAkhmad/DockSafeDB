@@ -5,6 +5,7 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
 ## Fitur
 
 - Tampilan dan file hasil generator dalam Bahasa Indonesia atau English
+- Mode terang dan gelap, mengikuti pengaturan Windows atau dipilih di halaman
 - Membuat container lewat file `.bat` atau `docker-compose.yml`
 - Menjalankan hasil publish aplikasi .NET (Kestrel) di Docker, atau langsung di Windows tanpa Docker
 - Backup database dan Docker volume, dengan jadwal Task Scheduler
