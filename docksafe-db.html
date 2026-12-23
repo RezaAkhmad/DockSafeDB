@@ -31,6 +31,7 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
   .view{max-width:1200px;margin:0 auto;padding:24px;display:grid;grid-template-columns:420px minmax(0,1fr);gap:20px}
   @media (max-width:900px){.view{grid-template-columns:minmax(0,1fr)}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+  .card h3{margin:18px 0 10px;font-size:.875rem;font-weight:600}
   .card h2{margin:0 0 12px;font-size:.9375rem;font-weight:600}
   fieldset{border:0;padding:0;margin:0 0 14px}
   legend{font-size:.6875rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
@@ -499,10 +500,28 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
       </div>
     </fieldset>
 
+    <fieldset>
+      <legend>Domain</legend>
+      <label for="A_DOM">Akses lewat domain</label>
+      <select id="A_DOM" aria-describedby="aDomHint">
+        <option value="none">Tidak memakai domain</option>
+        <option value="public">Internet, langsung ke PC ini (HTTPS otomatis)</option>
+        <option value="tunnel">Internet, lewat Cloudflare Tunnel (tanpa IP publik)</option>
+        <option value="lan">Jaringan kantor saja (HTTP)</option>
+      </select>
+      <div class="hint" id="aDomHint"></div>
+      <div id="aDomBox">
+        <label for="A_DOMAIN">Nama domain</label>
+        <input id="A_DOMAIN" required aria-describedby="h_A_DOMAIN" autocapitalize="off" placeholder="app.contoh.com">
+        <div class="hint" id="h_A_DOMAIN">Tanpa https://. Jika lebih dari satu, pisahkan dengan spasi, misalnya contoh.com www.contoh.com.</div>
+      </div>
+    </fieldset>
+
     <div class="actions">
       <button type="button" class="btn primary" id="aDlBat">Download .bat</button>
       <button type="button" class="btn primary" id="aDlEnv">Download .env</button>
       <button type="button" class="btn a-docker" id="aDlCompose">Download docker-compose.yml</button>
+      <button type="button" class="btn" id="aDlDomain">Download domain.bat</button>
     </div>
 
     <div role="status"><div class="warn" id="aWarn"></div></div>
@@ -513,6 +532,7 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
       <button type="button" role="tab" id="aTabBat" data-p="apBat" aria-selected="true">app.bat</button>
       <button type="button" role="tab" id="aTabEnv" data-p="apEnv" aria-selected="false" tabindex="-1">app.env</button>
       <button type="button" role="tab" id="aTabCompose" class="a-docker" data-p="apCompose" aria-selected="false" tabindex="-1">docker-compose.yml</button>
+      <button type="button" role="tab" id="aTabDomain" data-p="apDomain" aria-selected="false" tabindex="-1">domain.bat</button>
       <button type="button" role="tab" id="tab_apGuide" data-p="apGuide" aria-selected="false" tabindex="-1">Cara pakai</button>
     </div>
     <div class="pane on" id="apBat" role="tabpanel" aria-labelledby="aTabBat">
@@ -527,7 +547,11 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
       <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="aOutCompose">Salin</button></div>
       <pre role="region" aria-labelledby="aTabCompose" tabindex="0"><code id="aOutCompose"></code></pre>
     </div>
-    <div class="pane" id="apGuide" role="tabpanel" aria-labelledby="tab_apGuide" tabindex="0"><ol id="aGuide"></ol><p class="hint" style="margin-top:14px" id="aNotes"></p></div>
+    <div class="pane" id="apDomain" role="tabpanel" aria-labelledby="aTabDomain">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="aOutDomain">Salin</button></div>
+      <pre role="region" aria-labelledby="aTabDomain" tabindex="0"><code id="aOutDomain"></code></pre>
+    </div>
+    <div class="pane" id="apGuide" role="tabpanel" aria-labelledby="tab_apGuide" tabindex="0"><ol id="aGuide"></ol><div id="aDomGuideBox"><h3>Memasang domain</h3><ol id="aDomGuide"></ol></div><p class="hint" style="margin-top:14px" id="aNotes"></p></div>
   </section>
 </main>
 
@@ -917,6 +941,463 @@ call :tail
 goto :fail
 :fail
 pause
+exit /b 1
+</script>
+
+<script type="text/plain" id="domCaddyDockerTemplate">
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+
+REM ==========================================================
+REM  DOMAIN UNTUK APLIKASI .NET DI DOCKER (CADDY)
+REM
+REM  Pemakaian:
+REM    {{FILE}}          -> pasang atau perbarui domain
+REM    {{FILE}} remove   -> lepas domain dari aplikasi ini
+REM  Satu container Caddy dipakai bersama oleh semua aplikasi.
+REM
+REM  Generator : DockSafe DB v{{GEN_VERSION}}
+REM  Dibuat    : {{GENERATED_AT}}
+REM ==========================================================
+
+set "NAME={{NAME}}"
+set "SITES={{SITES}}"
+set "NET=docksafe-net"
+set "CADDY=docksafe-caddy"
+set "SITE_DIR=/etc/caddy/sites"
+set "TMP_SITE=%TEMP%\docksafe-{{NAME}}.caddy"
+
+docker info >nul 2>&1
+if errorlevel 1 goto :err_docker
+if /i "%~1"=="remove" goto :remove
+
+docker inspect %NAME% >nul 2>&1
+if errorlevel 1 goto :err_app
+docker inspect -f "{{json .Config.Env}}" %NAME% | findstr /c:"ASPNETCORE_FORWARDEDHEADERS_ENABLED=true" >nul
+if errorlevel 1 goto :err_env
+
+echo [1/3] Menyiapkan Caddy ...
+docker inspect %CADDY% >nul 2>&1
+if not errorlevel 1 goto :caddy_exists
+docker network inspect %NET% >nul 2>&1
+if errorlevel 1 docker network create %NET% >nul
+docker pull caddy:2-alpine
+docker run -d --name %CADDY% --restart unless-stopped ^
+    --network %NET% ^
+    -p 80:80 -p 443:443 -p 443:443/udp ^
+    -v docksafe-caddy-etc:/etc/caddy ^
+    -v docksafe-caddy-data:/data ^
+    -v docksafe-caddy-config:/config ^
+    caddy:2-alpine sh -c "mkdir -p /etc/caddy/sites; echo 'import sites/*.caddy' > /etc/caddy/Caddyfile; exec caddy run --config /etc/caddy/Caddyfile"
+if errorlevel 1 goto :err_run
+goto :caddy_ok
+:caddy_exists
+docker start %CADDY% >nul
+if errorlevel 1 goto :err_run
+:caddy_ok
+ping -n 4 127.0.0.1 >nul
+
+echo [2/3] Memasang domain ...
+>"%TMP_SITE%" echo %SITES% {
+>>"%TMP_SITE%" echo     reverse_proxy %NAME%:8080
+>>"%TMP_SITE%" echo }
+docker exec %CADDY% sh -c "cd %SITE_DIR% && rm -f %NAME%.old && if [ -f %NAME%.caddy ]; then mv %NAME%.caddy %NAME%.old; fi"
+if errorlevel 1 goto :err_site
+docker cp "%TMP_SITE%" %CADDY%:%SITE_DIR%/%NAME%.caddy >nul
+if errorlevel 1 goto :err_site
+del /q "%TMP_SITE%" >nul 2>&1
+call :reload
+if errorlevel 1 goto :rollback
+
+echo [3/3] Mengecek Caddy di PC ini ...
+curl.exe -s -o nul --max-time 10 -H "Host: {{FIRST_DOMAIN}}" http://127.0.0.1/
+if errorlevel 1 goto :err_check
+echo.
+echo ==========================================================
+echo  Domain terpasang: {{FIRST_URL}}
+echo ==========================================================
+{{NEXT}}
+echo  Log: docker logs --tail 50 %CADDY%
+pause
+exit /b 0
+
+:remove
+docker exec %CADDY% rm -f %SITE_DIR%/%NAME%.caddy %SITE_DIR%/%NAME%.old
+if errorlevel 1 goto :err_site
+call :reload
+if errorlevel 1 goto :err_site
+echo Domain dilepas dari aplikasi %NAME%. Aplikasinya tetap jalan.
+pause
+exit /b 0
+
+:rollback
+docker exec %CADDY% sh -c "cd %SITE_DIR% && rm -f %NAME%.caddy && if [ -f %NAME%.old ]; then mv %NAME%.old %NAME%.caddy; fi"
+echo ERROR: Caddy menolak pengaturan ini, jadi dikembalikan seperti semula. Domain mungkin sudah dipakai aplikasi lain.
+goto :fail
+
+:reload
+docker exec %CADDY% caddy reload --config /etc/caddy/Caddyfile
+exit /b %errorlevel%
+
+:err_docker
+echo ERROR: Docker tidak berjalan. Jalankan Docker Desktop dulu.
+goto :fail
+:err_app
+echo ERROR: Container %NAME% belum ada. Jalankan app-%NAME%.bat dulu.
+goto :fail
+:err_env
+echo ERROR: Aplikasi belum disiapkan untuk domain. Download ulang app-%NAME%.env dari DockSafe DB,
+echo        lalu jalankan app-%NAME%.bat sekali lagi sebelum file ini.
+goto :fail
+:err_run
+docker inspect -f "{{.State.Status}}" %CADDY% 2>nul | findstr /c:"created" >nul
+if not errorlevel 1 docker rm %CADDY% >nul
+echo ERROR: Caddy gagal dijalankan. Port 80 atau 443 mungkin dipakai program lain, misalnya IIS.
+echo        Cek dengan: netstat -ano ^| findstr LISTENING ^| findstr ":80 :443"
+goto :fail
+:err_site
+echo ERROR: Gagal mengubah pengaturan Caddy.
+goto :fail
+:err_check
+echo ERROR: Caddy tidak menjawab di port 80. Log terakhir:
+docker logs --tail 30 %CADDY%
+goto :fail
+:fail
+pause
+exit /b 1
+</script>
+
+<script type="text/plain" id="domCaddyWindowsTemplate">
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+
+REM ==========================================================
+REM  DOMAIN UNTUK APLIKASI .NET TANPA DOCKER (CADDY)
+REM
+REM  Pemakaian, dari CMD yang dibuka dengan "Run as administrator":
+REM    {{FILE}}          -> pasang atau perbarui domain
+REM    {{FILE}} remove   -> lepas domain dari aplikasi ini
+REM  Satu service Caddy dipakai bersama oleh semua aplikasi.
+REM
+REM  Generator : DockSafe DB v{{GEN_VERSION}}
+REM  Dibuat    : {{GENERATED_AT}}
+REM ==========================================================
+
+set "NAME={{NAME}}"
+set "SITES={{SITES}}"
+set "PORT={{PORT}}"
+set "SERVICE=DockSafeCaddy"
+set "CADDY_DIR=%ProgramData%\DockSafe\caddy"
+set "CADDY=%CADDY_DIR%\caddy.exe"
+set "SITE=%CADDY_DIR%\sites\{{NAME}}.caddy"
+set "OLD=%CADDY_DIR%\sites\{{NAME}}.old"
+set "ZIP=%CADDY_DIR%\caddy.zip"
+set "CADDY_URL=https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_windows_amd64.zip"
+set "CADDY_SHA256=ad93112d335ee687100c4c9f11bced16ca590377976b7fe7883882b9e797e472"
+
+fltmc >nul 2>&1
+if errorlevel 1 goto :err_admin
+if /i "%~1"=="remove" goto :remove
+
+curl.exe -s -o nul --max-time 5 http://127.0.0.1:%PORT%/
+if errorlevel 1 goto :err_app
+if not exist "%~dp0app-%NAME%.env" goto :env_ok
+findstr /c:"ASPNETCORE_FORWARDEDHEADERS_ENABLED=true" "%~dp0app-%NAME%.env" >nul
+if errorlevel 1 goto :err_env
+:env_ok
+
+echo [1/3] Menyiapkan Caddy ...
+if not exist "%CADDY_DIR%\sites" mkdir "%CADDY_DIR%\sites"
+if not exist "%CADDY_DIR%\data" mkdir "%CADDY_DIR%\data"
+REM Hanya administrator yang boleh mengubah. Caddy jalan sebagai LOCAL SERVICE
+icacls "%CADDY_DIR%" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-19:(OI)(CI)RX" >nul
+if errorlevel 1 goto :err_site
+icacls "%CADDY_DIR%\data" /grant "*S-1-5-19:(OI)(CI)M" >nul
+if errorlevel 1 goto :err_site
+if exist "%CADDY%" goto :caddy_file_ok
+curl.exe -fL -o "%ZIP%" "%CADDY_URL%"
+if errorlevel 1 goto :err_download
+powershell -NoProfile -Command "if ((Get-FileHash -LiteralPath $env:ZIP -Algorithm SHA256).Hash -ne $env:CADDY_SHA256) { exit 1 }"
+if errorlevel 1 goto :err_hash
+tar.exe -xf "%ZIP%" -C "%CADDY_DIR%" caddy.exe
+if errorlevel 1 goto :err_download
+del /q "%ZIP%" >nul 2>&1
+:caddy_file_ok
+set "ROOT=%CADDY_DIR:\=/%"
+>"%CADDY_DIR%\Caddyfile" echo {
+>>"%CADDY_DIR%\Caddyfile" echo     storage file_system "%ROOT%/data"
+>>"%CADDY_DIR%\Caddyfile" echo     persist_config off
+>>"%CADDY_DIR%\Caddyfile" echo }
+>>"%CADDY_DIR%\Caddyfile" echo import sites/*.caddy
+
+echo [2/3] Memasang domain ...
+if exist "%OLD%" del /q "%OLD%"
+if exist "%SITE%" move /y "%SITE%" "%OLD%" >nul
+>"%SITE%" echo %SITES% {
+>>"%SITE%" echo     reverse_proxy 127.0.0.1:%PORT%
+>>"%SITE%" echo }
+
+sc.exe query %SERVICE% >nul 2>&1
+if errorlevel 1 goto :create_service
+sc.exe start %SERVICE% >nul 2>&1
+ping -n 4 127.0.0.1 >nul
+"%CADDY%" reload --config "%CADDY_DIR%\Caddyfile" --adapter caddyfile
+if errorlevel 1 goto :rollback
+goto :service_ok
+
+:create_service
+"%CADDY%" adapt --config "%CADDY_DIR%\Caddyfile" --adapter caddyfile >nul
+if errorlevel 1 goto :rollback
+powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 80,443 -State Listen -ErrorAction SilentlyContinue) { exit 1 }"
+if errorlevel 1 goto :err_port
+sc.exe create %SERVICE% start= auto obj= "NT AUTHORITY\LocalService" binPath= "\"%CADDY%\" run --config \"%CADDY_DIR%\Caddyfile\" --adapter caddyfile" >nul
+if errorlevel 1 goto :err_service
+sc.exe failure %SERVICE% reset= 86400 actions= restart/5000/restart/5000/restart/60000 >nul
+netsh advfirewall firewall delete rule name="%SERVICE%" >nul 2>&1
+netsh advfirewall firewall add rule name="%SERVICE%" dir=in action=allow protocol=TCP localport=80,443 >nul
+sc.exe start %SERVICE% >nul
+if errorlevel 1 goto :err_service
+ping -n 6 127.0.0.1 >nul
+:service_ok
+
+echo [3/3] Mengecek Caddy di PC ini ...
+curl.exe -s -o nul --max-time 10 -H "Host: {{FIRST_DOMAIN}}" http://127.0.0.1/
+if errorlevel 1 goto :err_check
+echo.
+echo ==========================================================
+echo  Domain terpasang: {{FIRST_URL}}
+echo ==========================================================
+{{NEXT}}
+pause
+exit /b 0
+
+:remove
+if exist "%SITE%" del /q "%SITE%"
+if exist "%OLD%" del /q "%OLD%"
+"%CADDY%" reload --config "%CADDY_DIR%\Caddyfile" --adapter caddyfile
+if errorlevel 1 goto :err_site
+echo Domain dilepas dari aplikasi %NAME%. Aplikasinya tetap jalan.
+pause
+exit /b 0
+
+:rollback
+call :restore_old
+echo ERROR: Caddy menolak pengaturan ini, jadi dikembalikan seperti semula. Domain mungkin sudah dipakai aplikasi lain.
+goto :fail
+
+:restore_old
+del /q "%SITE%" >nul 2>&1
+if exist "%OLD%" move /y "%OLD%" "%SITE%" >nul
+exit /b 0
+
+:err_admin
+echo ERROR: Buka CMD dengan "Run as administrator", lalu jalankan lagi.
+goto :fail
+:err_app
+echo ERROR: Aplikasi tidak menjawab di port %PORT%. Jalankan dulu dengan: app-%NAME%.bat install
+goto :fail
+:err_env
+echo ERROR: Aplikasi belum disiapkan untuk domain. Download ulang app-%NAME%.env dari DockSafe DB,
+echo        lalu jalankan: app-%NAME%.bat start
+goto :fail
+:err_download
+echo ERROR: Gagal download Caddy. Cek koneksi internet.
+goto :fail
+:err_hash
+del /q "%ZIP%" >nul 2>&1
+echo ERROR: File Caddy yang ter-download tidak cocok dengan aslinya, jadi dihapus.
+goto :fail
+:err_port
+call :restore_old
+echo ERROR: Port 80 atau 443 dipakai program lain, misalnya IIS.
+echo        Cek dengan: netstat -ano ^| findstr LISTENING ^| findstr ":80 :443"
+goto :fail
+:err_service
+echo ERROR: Gagal memasang service %SERVICE%.
+goto :fail
+:err_site
+echo ERROR: Gagal mengubah pengaturan Caddy.
+goto :fail
+:err_check
+echo ERROR: Caddy tidak menjawab di port 80. Cek dengan: sc.exe query %SERVICE%
+goto :fail
+:fail
+pause
+exit /b 1
+</script>
+
+<script type="text/plain" id="domTunnelDockerTemplate">
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+
+REM ==========================================================
+REM  DOMAIN UNTUK APLIKASI .NET DI DOCKER (CLOUDFLARE TUNNEL)
+REM  Satu container tunnel dipakai bersama oleh semua aplikasi.
+REM  Untuk mengganti token: docker rm -f docksafe-tunnel, lalu jalankan lagi.
+REM
+REM  Generator : DockSafe DB v{{GEN_VERSION}}
+REM  Dibuat    : {{GENERATED_AT}}
+REM ==========================================================
+
+set "NAME={{NAME}}"
+set "NET=docksafe-net"
+set "TUNNEL=docksafe-tunnel"
+
+docker info >nul 2>&1
+if errorlevel 1 goto :err_docker
+docker inspect %NAME% >nul 2>&1
+if errorlevel 1 goto :err_app
+docker inspect -f "{{json .Config.Env}}" %NAME% | findstr /c:"ASPNETCORE_FORWARDEDHEADERS_ENABLED=true" >nul
+if errorlevel 1 goto :err_env
+
+docker inspect %TUNNEL% >nul 2>&1
+if errorlevel 1 goto :create
+docker start %TUNNEL% >nul
+if errorlevel 1 goto :err_run
+goto :done
+
+:create
+call :ask_token
+if errorlevel 1 goto :fail
+docker network inspect %NET% >nul 2>&1
+if errorlevel 1 docker network create %NET% >nul
+docker pull cloudflare/cloudflared:latest
+docker run -d --name %TUNNEL% --restart unless-stopped --network %NET% -e TUNNEL_TOKEN cloudflare/cloudflared:latest tunnel --no-autoupdate run
+if errorlevel 1 goto :err_run
+echo Menunggu tunnel tersambung ...
+set /a TRY=0
+:wait
+set /a TRY+=1
+ping -n 3 127.0.0.1 >nul
+docker logs %TUNNEL% 2>&1 | findstr /c:"Registered tunnel connection" >nul
+if not errorlevel 1 goto :done
+if %TRY% geq 15 goto :err_connect
+goto :wait
+
+{{DONE}}
+
+{{ASK_TOKEN}}
+
+:err_docker
+echo ERROR: Docker tidak berjalan. Jalankan Docker Desktop dulu.
+goto :fail
+:err_app
+echo ERROR: Container %NAME% belum ada. Jalankan app-%NAME%.bat dulu.
+goto :fail
+:err_env
+echo ERROR: Aplikasi belum disiapkan untuk domain. Download ulang app-%NAME%.env dari DockSafe DB,
+echo        lalu jalankan app-%NAME%.bat sekali lagi sebelum file ini.
+goto :fail
+:err_run
+echo ERROR: Tunnel gagal dijalankan.
+goto :fail
+:err_connect
+echo ERROR: Tunnel belum tersambung. Token mungkin salah. Log terakhir:
+docker logs --tail 15 %TUNNEL%
+docker rm -f %TUNNEL% >nul
+goto :fail
+:fail
+pause
+exit /b 1
+</script>
+
+<script type="text/plain" id="domTunnelWindowsTemplate">
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+
+REM ==========================================================
+REM  DOMAIN UNTUK APLIKASI .NET TANPA DOCKER (CLOUDFLARE TUNNEL)
+REM  Buka CMD dengan "Run as administrator", lalu jalankan file ini.
+REM  Satu service tunnel dipakai bersama oleh semua aplikasi.
+REM  Untuk mengganti token: cloudflared.exe service uninstall, lalu jalankan lagi.
+REM
+REM  Generator : DockSafe DB v{{GEN_VERSION}}
+REM  Dibuat    : {{GENERATED_AT}}
+REM ==========================================================
+
+set "NAME={{NAME}}"
+set "PORT={{PORT}}"
+
+fltmc >nul 2>&1
+if errorlevel 1 goto :err_admin
+curl.exe -s -o nul --max-time 5 http://127.0.0.1:%PORT%/
+if errorlevel 1 goto :err_app
+if not exist "%~dp0app-%NAME%.env" goto :env_ok
+findstr /c:"ASPNETCORE_FORWARDEDHEADERS_ENABLED=true" "%~dp0app-%NAME%.env" >nul
+if errorlevel 1 goto :err_env
+:env_ok
+sc.exe query Cloudflared >nul 2>&1
+if not errorlevel 1 goto :done
+
+call :find_exe
+if defined CF goto :exe_ok
+echo Memasang cloudflared ...
+winget install -e --id Cloudflare.cloudflared --accept-source-agreements --accept-package-agreements
+call :find_exe
+if not defined CF goto :err_install
+:exe_ok
+call :ask_token
+if errorlevel 1 goto :fail
+"%CF%" service install %TUNNEL_TOKEN%
+if errorlevel 1 goto :err_service
+goto :done
+
+{{DONE}}
+
+:find_exe
+set "CF="
+if exist "%ProgramFiles%\cloudflared\cloudflared.exe" set "CF=%ProgramFiles%\cloudflared\cloudflared.exe"
+if exist "%ProgramFiles(x86)%\cloudflared\cloudflared.exe" set "CF=%ProgramFiles(x86)%\cloudflared\cloudflared.exe"
+exit /b 0
+
+{{ASK_TOKEN}}
+
+:err_admin
+echo ERROR: Buka CMD dengan "Run as administrator", lalu jalankan lagi.
+goto :fail
+:err_app
+echo ERROR: Aplikasi tidak menjawab di port %PORT%. Jalankan dulu dengan: app-%NAME%.bat install
+goto :fail
+:err_env
+echo ERROR: Aplikasi belum disiapkan untuk domain. Download ulang app-%NAME%.env dari DockSafe DB,
+echo        lalu jalankan: app-%NAME%.bat start
+goto :fail
+:err_install
+echo ERROR: cloudflared gagal dipasang. Pasang manual dari https://developers.cloudflare.com/tunnel/downloads/
+goto :fail
+:err_service
+echo ERROR: Tunnel gagal dijalankan.
+goto :fail
+:fail
+pause
+exit /b 1
+</script>
+
+<script type="text/plain" id="domTunnelParts">
+:done
+echo.
+echo ==========================================================
+echo  Tunnel siap. Sambungkan domainnya di dash.cloudflare.com:
+echo ==========================================================
+echo  1. Networking, Tunnels, pilih tunnel ini, lalu Add route.
+echo  2. Pilih Published application.
+echo  3. Domain      : {{DOMAINS}}
+echo  4. Service URL : {{SERVICE_URL}}
+pause
+exit /b 0
+=====
+:ask_token
+echo Buat tunnel di dash.cloudflare.com: Networking, Tunnels, Create Tunnel.
+echo Salin token atau seluruh perintah yang ditampilkan di sana, lalu tempel di sini.
+set "TUNNEL_TOKEN="
+set /p "TUNNEL_TOKEN=Token: "
+if not defined TUNNEL_TOKEN goto :bad_token
+set "TUNNEL_TOKEN=%TUNNEL_TOKEN:"=%"
+if "%TUNNEL_TOKEN:eyJ=%"=="%TUNNEL_TOKEN%" goto :bad_token
+set "TUNNEL_TOKEN=eyJ%TUNNEL_TOKEN:*eyJ=%"
+exit /b 0
+:bad_token
+echo ERROR: Token tidak dikenali. Token Cloudflare Tunnel diawali eyJ.
 exit /b 1
 </script>
 
@@ -1725,8 +2206,39 @@ exit /b 0
     ["Klik dua kali file .bat untuk mencoba. Jika aplikasinya terbuka di browser, tekan Ctrl+C.", "Double-click the .bat file to try it. Once the app opens in the browser, press Ctrl+C."],
     ["Buka CMD dengan Run as administrator, lalu pasang dengan perintah: ", "Open CMD with Run as administrator, then install with: "],
     ["Untuk memperbarui: jalankan perintah stop, publish ulang, lalu start.", "To update: run the stop command, publish again, then run start."],
-    ["Aplikasi dibuka lewat HTTP. Untuk akses dari internet, pasang HTTPS dengan reverse proxy di depannya.", "The app is served over HTTP. For internet access, put a reverse proxy with HTTPS in front of it."],
-    [".NET 8 dan 9 tidak mendapat perbaikan keamanan lagi sejak 10 November 2026. Sebaiknya naikkan aplikasi ke .NET 10.", ".NET 8 and 9 stopped receiving security fixes on November 10, 2026. Upgrading the app to .NET 10 is recommended."]
+    [".NET 8 dan 9 tidak mendapat perbaikan keamanan lagi sejak 10 November 2026. Sebaiknya naikkan aplikasi ke .NET 10.", ".NET 8 and 9 stopped receiving security fixes on November 10, 2026. Upgrading the app to .NET 10 is recommended."],
+    ["Akses lewat domain", "Access through a domain"],
+    ["Tidak memakai domain", "No domain"],
+    ["Internet, langsung ke PC ini (HTTPS otomatis)", "Internet, directly to this PC (automatic HTTPS)"],
+    ["Internet, lewat Cloudflare Tunnel (tanpa IP publik)", "Internet, through Cloudflare Tunnel (no public IP needed)"],
+    ["Jaringan kantor saja (HTTP)", "Office network only (HTTP)"],
+    ["Nama domain", "Domain name"],
+    ["app.contoh.com", "app.example.com"],
+    ["Tanpa https://. Jika lebih dari satu, pisahkan dengan spasi, misalnya contoh.com www.contoh.com.", "Without https://. Separate several domains with spaces, for example example.com www.example.com."],
+    ["Aplikasi hanya dibuka lewat localhost atau IP.", "The app is only opened through localhost or an IP address."],
+    ["Butuh IP publik, serta port 80 dan 443 yang diteruskan router ke PC ini. HTTPS diurus Caddy.", "Needs a public IP and ports 80 and 443 forwarded by the router to this PC. Caddy takes care of HTTPS."],
+    ["Tidak perlu IP publik atau mengatur router. Domain harus dikelola di Cloudflare.", "No public IP or router setup needed. The domain must be managed in Cloudflare."],
+    ["Hanya bisa dibuka di jaringan yang sama. Isi halaman tidak dienkripsi karena memakai HTTP.", "Only opens on the same network. Traffic is not encrypted because it uses HTTP."],
+    ["Nama domain tidak valid. Contoh yang benar: app.contoh.com", "The domain name is not valid. A correct example: app.example.com"],
+    ["Memasang domain", "Setting up the domain"],
+    ["Di pengaturan DNS tempat domain dibeli, buat record A untuk ", "In the DNS settings where you bought the domain, create an A record for "],
+    [" ke IP publik internetmu.", " pointing to your public internet IP."],
+    ["Di router, teruskan port TCP 80 dan 443 ke IP PC ini. Jika IP WAN di router berbeda dengan IP publik, cara ini tidak bisa dipakai. Pilih Cloudflare Tunnel.", "On the router, forward TCP ports 80 and 443 to this PC's IP. If the router's WAN IP differs from your public IP, this method will not work. Choose Cloudflare Tunnel."],
+    ["Di DNS server kantor atau router, arahkan ", "On the office DNS server or router, point "],
+    [" ke IP PC ini. Pastikan IP PC ini tetap, tidak berubah-ubah.", " to this PC's IP. Make sure this PC has a fixed IP."],
+    ["Domain harus dikelola di Cloudflare: tambahkan domain di dash.cloudflare.com, lalu ganti nameserver di tempat domain dibeli.", "The domain must be managed in Cloudflare: add it at dash.cloudflare.com, then change the nameservers where you bought the domain."],
+    ["Di dash.cloudflare.com buka Networking, Tunnels, Create Tunnel, lalu salin tokennya.", "At dash.cloudflare.com open Networking, Tunnels, Create Tunnel, then copy the token."],
+    ["Download file .env yang baru, lalu jalankan lagi ", "Download the new .env file, then run this again: "],
+    ["Download file .env yang baru, lalu jalankan ", "Download the new .env file, then run "],
+    [".bat start dari CMD yang dibuka dengan Run as administrator.", ".bat start from a CMD opened with Run as administrator."],
+    ["Klik dua kali ", "Double-click "],
+    ["Dari CMD yang sama, jalankan ", "From the same CMD, run "],
+    [" dan tempel tokennya.", " and paste the token."],
+    ["Di halaman tunnel pilih Add route, Published application, isi domainnya, dan isi Service URL dengan ", "On the tunnel page choose Add route, Published application, enter the domain, and set the Service URL to "],
+    ["Buka ", "Open "],
+    [" dari HP atau PC lain.", " from a phone or another PC."],
+    ["Aplikasi dibuka lewat HTTP. Untuk domain dan HTTPS, isi bagian Domain.", "The app is served over HTTP. For a domain and HTTPS, fill in the Domain section."],
+    ["Dengan domain, Akses port sebaiknya Hanya PC ini, supaya aplikasi tidak bisa dibuka tanpa lewat domain.", "With a domain, set Port access to This PC only, so the app cannot be reached without going through the domain."]
   ];
   // Teks di dalam file hasil generator
   var SCRIPT_EN = [
@@ -1922,9 +2434,56 @@ exit /b 0
     ["# Pengaturan aplikasi, berisi password. Jangan dibagikan atau diunggah.", "# App settings, including the password. Do not share or upload this file."],
     ["# Pengaturan appsettings.json lain bisa ditambahkan, misalnya", "# Other appsettings.json settings can be added, for example"],
     ["File ini berisi password. Simpan di luar folder hasil publish.", "This file contains a password. Keep it outside the publish folder."],
-    ["Jalankan sekali sebelum docker compose up -d --build:", "Run once before docker compose up -d --build:"]
+    ["Jalankan sekali sebelum docker compose up -d --build:", "Run once before docker compose up -d --build:"],
+    ["DOMAIN UNTUK APLIKASI .NET DI DOCKER", "DOMAIN FOR A .NET APP IN DOCKER"],
+    ["DOMAIN UNTUK APLIKASI .NET TANPA DOCKER", "DOMAIN FOR A .NET APP WITHOUT DOCKER"],
+    ["REM  Pemakaian, dari CMD yang dibuka dengan \"Run as administrator\":", "REM  Usage, from a CMD opened with \"Run as administrator\":"],
+    ["-> pasang atau perbarui domain", "-> set up or update the domain"],
+    ["-> lepas domain dari aplikasi ini", "-> remove the domain from this app"],
+    ["Satu container Caddy dipakai bersama oleh semua aplikasi.", "One Caddy container is shared by all apps."],
+    ["Satu service Caddy dipakai bersama oleh semua aplikasi.", "One Caddy service is shared by all apps."],
+    ["Satu container tunnel dipakai bersama oleh semua aplikasi.", "One tunnel container is shared by all apps."],
+    ["Satu service tunnel dipakai bersama oleh semua aplikasi.", "One tunnel service is shared by all apps."],
+    ["Untuk mengganti token: docker rm -f docksafe-tunnel, lalu jalankan lagi.", "To change the token: docker rm -f docksafe-tunnel, then run this again."],
+    ["Untuk mengganti token: cloudflared.exe service uninstall, lalu jalankan lagi.", "To change the token: cloudflared.exe service uninstall, then run this again."],
+    ["Buka CMD dengan \"Run as administrator\", lalu jalankan file ini.", "Open CMD with \"Run as administrator\", then run this file."],
+    ["Menyiapkan Caddy ...", "Setting up Caddy ..."],
+    ["Memasang domain ...", "Setting the domain ..."],
+    ["Mengecek Caddy di PC ini ...", "Checking Caddy on this PC ..."],
+    ["Domain terpasang:", "Domain set:"],
+    ["Domain dilepas dari aplikasi %NAME%. Aplikasinya tetap jalan.", "Domain removed from app %NAME%. The app keeps running."],
+    ["Caddy menolak pengaturan ini, jadi dikembalikan seperti semula. Domain mungkin sudah dipakai aplikasi lain.", "Caddy rejected these settings, so the previous ones were restored. Another app may already use this domain."],
+    ["Container %NAME% belum ada. Jalankan app-%NAME%.bat dulu.", "Container %NAME% does not exist yet. Run app-%NAME%.bat first."],
+    ["Aplikasi belum disiapkan untuk domain. Download ulang app-%NAME%.env dari DockSafe DB,", "The app is not ready for a domain. Download app-%NAME%.env from DockSafe DB again,"],
+    ["lalu jalankan app-%NAME%.bat sekali lagi sebelum file ini.", "then run app-%NAME%.bat once more before this file."],
+    ["lalu jalankan: app-%NAME%.bat start", "then run: app-%NAME%.bat start"],
+    ["Caddy gagal dijalankan. Port 80 atau 443 mungkin dipakai program lain, misalnya IIS.", "Caddy could not start. Another program, such as IIS, may be using port 80 or 443."],
+    ["Cek dengan: netstat", "Check with: netstat"],
+    ["Gagal mengubah pengaturan Caddy.", "Could not change the Caddy settings."],
+    ["Caddy tidak menjawab di port 80. Log terakhir:", "Caddy is not responding on port 80. Latest log:"],
+    ["Caddy tidak menjawab di port 80. Cek dengan:", "Caddy is not responding on port 80. Check with:"],
+    ["Hanya administrator yang boleh mengubah. Caddy jalan sebagai LOCAL SERVICE", "Only administrators can change this. Caddy runs as LOCAL SERVICE"],
+    ["Aplikasi tidak menjawab di port %PORT%. Jalankan dulu dengan:", "The app is not responding on port %PORT%. Start it first with:"],
+    ["Gagal download Caddy. Cek koneksi internet.", "Could not download Caddy. Check your internet connection."],
+    ["File Caddy yang ter-download tidak cocok dengan aslinya, jadi dihapus.", "The downloaded Caddy file does not match the original, so it was deleted."],
+    ["Port 80 atau 443 dipakai program lain, misalnya IIS.", "Port 80 or 443 is used by another program, such as IIS."],
+    ["Gagal memasang service %SERVICE%.", "Could not install the service %SERVICE%."],
+    ["Menunggu tunnel tersambung ...", "Waiting for the tunnel to connect ..."],
+    ["Tunnel gagal dijalankan.", "Could not start the tunnel."],
+    ["Tunnel belum tersambung. Token mungkin salah. Log terakhir:", "The tunnel is not connected. The token may be wrong. Latest log:"],
+    ["Memasang cloudflared ...", "Installing cloudflared ..."],
+    ["cloudflared gagal dipasang. Pasang manual dari", "Could not install cloudflared. Install it manually from"],
+    ["Tunnel siap. Sambungkan domainnya di dash.cloudflare.com:", "The tunnel is ready. Connect the domain at dash.cloudflare.com:"],
+    ["Networking, Tunnels, pilih tunnel ini, lalu Add route.", "Networking, Tunnels, choose this tunnel, then Add route."],
+    ["2. Pilih Published application.", "2. Choose Published application."],
+    ["Buat tunnel di dash.cloudflare.com: Networking, Tunnels, Create Tunnel.", "Create a tunnel at dash.cloudflare.com: Networking, Tunnels, Create Tunnel."],
+    ["Salin token atau seluruh perintah yang ditampilkan di sana, lalu tempel di sini.", "Copy the token or the whole command shown there, then paste it here."],
+    ["Token tidak dikenali. Token Cloudflare Tunnel diawali eyJ.", "Token not recognized. A Cloudflare Tunnel token starts with eyJ."],
+    ["Arahkan domain ke IP PC ini di DNS server kantor atau router.", "Point the domain to this PC's IP on the office DNS server or router."],
+    ["Arahkan DNS domain ke IP publik, dan teruskan port 80 dan 443 di router ke PC ini.", "Point the domain's DNS to your public IP, and forward ports 80 and 443 on the router to this PC."],
+    ["Sertifikat HTTPS dibuat otomatis setelah keduanya benar, biasanya kurang dari satu menit.", "The HTTPS certificate is created automatically once both are correct, usually within a minute."]
   ];
-  var CHANGELOG_EN = {"1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.13.0": "Domains for .NET apps: direct with automatic HTTPS (Caddy), through Cloudflare Tunnel, or on the office network only.", "1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -1954,9 +2513,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.12.0';
-  var GEN_BUILD   = '2026-12-23 16:40';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.13.0';
+  var GEN_BUILD   = '2026-12-23 17:10';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.13.0', '2026-12-23', 'Domain untuk aplikasi .NET: langsung dengan HTTPS otomatis (Caddy), lewat Cloudflare Tunnel, atau hanya di jaringan kantor.'],
     ['1.12.0', '2026-12-23', 'Mode gelap. Halaman mengikuti pengaturan Windows, dan bisa diganti dengan tombol matahari / bulan di header.'],
     ['1.11.0', '2026-12-23', 'Halaman lebih mudah dipakai dengan keyboard, pembaca layar, layar kecil, dan mode kontras tinggi. Pesan kesalahan menandai kolomnya dan baru muncul setelah kolom diubah atau file di-download. Isi file hasil generator tidak berubah.'],
     ['1.10.0', '2026-12-23', 'Menu Aplikasi .NET: menjalankan hasil publish ASP.NET Core (Kestrel) di Docker, atau langsung di Windows tanpa Docker.'],
@@ -2663,7 +3223,7 @@ exit /b 0
 
   // ====================== APLIKASI .NET ======================
   var aMode = 'docker', aDbPrev = 'postgres';
-  var aFields = ['A_DIR','A_DLL','A_VERSION','A_NAME','A_PORT','A_BIND','A_ENV','A_DATA','A_MEMORY','A_MEM_UNIT','A_RESTART','A_TZ','A_DB','A_DB_LOC','A_DB_CONTAINER','A_DB_HOST','A_DB_PORT','A_DB_NAME','A_DB_USER','A_DB_PASS','A_CS'];
+  var aFields = ['A_DIR','A_DLL','A_VERSION','A_NAME','A_PORT','A_BIND','A_ENV','A_DATA','A_MEMORY','A_MEM_UNIT','A_RESTART','A_TZ','A_DB','A_DB_LOC','A_DB_CONTAINER','A_DB_HOST','A_DB_PORT','A_DB_NAME','A_DB_USER','A_DB_PASS','A_CS','A_DOM','A_DOMAIN'];
   var aDbDefaults = {
     postgres: {A_DB_CONTAINER:'postgres', A_DB_PORT:'5432', A_DB_USER:'postgres'},
     mssql:    {A_DB_CONTAINER:'sqlserver', A_DB_PORT:'1433', A_DB_USER:'sa'}
@@ -2691,6 +3251,8 @@ exit /b 0
   function aEnvVars(){
     var e = [['ASPNETCORE_ENVIRONMENT', cv('A_ENV')]];
     if (aMode === 'docker') e.push(['TZ', cv('A_TZ')]);
+    // tanpa ini, aplikasi di belakang Caddy / tunnel mengira pengunjung memakai HTTP
+    if (aDom() !== 'none') e.push(['ASPNETCORE_FORWARDEDHEADERS_ENABLED', 'true']);
     if (cv('A_DB') !== 'none') e.push(['ConnectionStrings__' + cv('A_CS'), aConn()]);
     return e;
   }
@@ -2775,6 +3337,47 @@ exit /b 0
     return trScript(L.join('\n')) + '\n';
   }
 
+  // ---------- Domain ----------
+  function aDom(){ return cv('A_DOM'); }
+  function aDomains(){
+    return cv('A_DOMAIN').toLowerCase().split(/[\s,]+/).map(function(d){ return d.replace(/^https?:\/\//, '').replace(/\/.*$/, ''); }).filter(Boolean);
+  }
+  function aDomFile(){ return 'domain-' + (cv('A_NAME') || 'dotnet') + '.bat'; }
+  function aDomUrl(){ return (aDom() === 'lan' ? 'http://' : 'https://') + (aDomains()[0] || ''); }
+  function aBuildDomain(){
+    var docker = aMode === 'docker', tunnel = aDom() === 'tunnel', d = aDomains();
+    var vals = {
+      GEN_VERSION: GEN_VERSION, GENERATED_AT: nowStamp(), FILE: aDomFile(), NAME: cv('A_NAME'), PORT: cv('A_PORT'),
+      DOMAINS: d.join(' '), FIRST_DOMAIN: d[0] || '', FIRST_URL: aDomUrl(),
+      SITES: d.map(function(x){ return aDom() === 'lan' ? 'http://' + x : x; }).join(', '),
+      SERVICE_URL: docker ? 'http://' + cv('A_NAME') + ':8080' : 'http://localhost:' + cv('A_PORT'),
+      NEXT: trScript(aDom() === 'lan' ? 'echo  Arahkan domain ke IP PC ini di DNS server kantor atau router.'
+        : 'echo  Arahkan DNS domain ke IP publik, dan teruskan port 80 dan 443 di router ke PC ini.\necho  Sertifikat HTTPS dibuat otomatis setelah keduanya benar, biasanya kurang dari satu menit.')
+    };
+    if (!tunnel) return aFill(docker ? 'domCaddyDockerTemplate' : 'domCaddyWindowsTemplate', vals);
+    var parts = trScript($('domTunnelParts').textContent.trim()).split('\n=====\n');
+    return aFill(docker ? 'domTunnelDockerTemplate' : 'domTunnelWindowsTemplate',
+      Object.assign({DONE: parts[0], ASK_TOKEN: parts[1]}, vals));
+  }
+  function aDomSteps(){
+    var docker = aMode === 'docker', host = aDomains()[0] || 'app.contoh.com', s = [], app = aBase();
+    if (aDom() === 'public') s.push(
+      T('Di pengaturan DNS tempat domain dibeli, buat record A untuk ') + host + T(' ke IP publik internetmu.'),
+      T('Di router, teruskan port TCP 80 dan 443 ke IP PC ini. Jika IP WAN di router berbeda dengan IP publik, cara ini tidak bisa dipakai. Pilih Cloudflare Tunnel.'));
+    if (aDom() === 'lan') s.push(
+      T('Di DNS server kantor atau router, arahkan ') + host + T(' ke IP PC ini. Pastikan IP PC ini tetap, tidak berubah-ubah.'));
+    if (aDom() === 'tunnel') s.push(
+      T('Domain harus dikelola di Cloudflare: tambahkan domain di dash.cloudflare.com, lalu ganti nameserver di tempat domain dibeli.'),
+      T('Di dash.cloudflare.com buka Networking, Tunnels, Create Tunnel, lalu salin tokennya.'));
+    s.push(docker ? T('Download file .env yang baru, lalu jalankan lagi ') + app + '.bat.'
+      : T('Download file .env yang baru, lalu jalankan ') + app + T('.bat start dari CMD yang dibuka dengan Run as administrator.'));
+    s.push((docker ? T('Klik dua kali ') : T('Dari CMD yang sama, jalankan ')) + aDomFile() + (aDom() === 'tunnel' ? T(' dan tempel tokennya.') : '.'));
+    if (aDom() === 'tunnel') s.push(T('Di halaman tunnel pilih Add route, Published application, isi domainnya, dan isi Service URL dengan ') +
+      (docker ? 'http://' + cv('A_NAME') + ':8080' : 'http://localhost:' + cv('A_PORT')) + '.');
+    s.push(T('Buka ') + aDomUrl() + (aDomains()[0] ? '' : host) + T(' dari HP atau PC lain.'));
+    return s;
+  }
+
   function aValidate(mode){
     var errs = [], port = parseInt(cv('A_PORT'), 10), host = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
     if (!/^[a-zA-Z]:\\[^"<>|?*:]+$/.test(aDir())) errs.push(['A_DIR', T('Folder hasil publish harus path lengkap, misalnya C:\\apps\\myapp\\publish.')]);
@@ -2794,6 +3397,8 @@ exit /b 0
       if (/["\s]/.test($('A_DB_PASS').value)) errs.push(['A_DB_PASS', T('Password tidak boleh berisi spasi atau tanda kutip ganda (").')]);
       if (!/^[a-zA-Z0-9_]+$/.test(cv('A_CS'))) errs.push(['A_CS', T('Nama connection string hanya boleh huruf, angka, dan _.')]);
     }
+    if (aDom() !== 'none' && (!aDomains().length || !aDomains().every(function(d){ return /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])$/.test(d); })))
+      errs.push(['A_DOMAIN', T('Nama domain tidak valid. Contoh yang benar: app.contoh.com')]);
     return report('aWarn', errs, mode);
   }
 
@@ -2805,6 +3410,18 @@ exit /b 0
     $('aDbContainerBox').style.display = aUsesDbContainer() ? '' : 'none';
     $('aDbHostBox').style.display = cv('A_DB_LOC') === 'server' ? '' : 'none';
     $('aDbPortBox').style.display = aUsesDbContainer() ? 'none' : '';
+    var dom = aDom(), domOn = dom !== 'none';
+    if (!domOn && $('apDomain').classList.contains('on')) $('aTabs').children[0].click();
+    ['aDomBox','aDlDomain','aTabDomain','aDomGuideBox'].forEach(function(id){ $(id).style.display = domOn ? '' : 'none'; });
+    $('aDomHint').textContent = T({
+      none: 'Aplikasi hanya dibuka lewat localhost atau IP.',
+      public: 'Butuh IP publik, serta port 80 dan 443 yang diteruskan router ke PC ini. HTTPS diurus Caddy.',
+      tunnel: 'Tidak perlu IP publik atau mengatur router. Domain harus dikelola di Cloudflare.',
+      lan: 'Hanya bisa dibuka di jaringan yang sama. Isi halaman tidak dienkripsi karena memakai HTTP.'
+    }[dom]);
+    $('aOutDomain').textContent = domOn ? aBuildDomain() : '';
+    $('aTabDomain').textContent = aDomFile();
+    $('aDlDomain').textContent = 'Download ' + aDomFile();
     $('aModeHint').textContent = docker ? T('Aplikasi jalan di container Linux. Cocok jika database juga di Docker.')
       : T('Aplikasi jalan langsung di Windows lewat Task Scheduler, menyala otomatis bersama PC. RAM lebih hemat, tetapi ASP.NET Core Runtime harus dipasang.');
     $('aDataHint').textContent = docker ? T('Untuk file unggahan, misalnya wwwroot/uploads. Folder lain di dalam container kembali seperti hasil publish setiap kali diperbarui.')
@@ -2828,9 +3445,12 @@ exit /b 0
       T('Buka CMD dengan Run as administrator, lalu pasang dengan perintah: ') + f + ' install',
       T('Untuk memperbarui: jalankan perintah stop, publish ulang, lalu start.')
     ];
-    $('aGuide').replaceChildren();
-    steps.forEach(function(x){ var li = document.createElement('li'); li.textContent = x; $('aGuide').appendChild(li); });
-    var notes = [T('Aplikasi dibuka lewat HTTP. Untuk akses dari internet, pasang HTTPS dengan reverse proxy di depannya.')];
+    [['aGuide', steps], ['aDomGuide', domOn ? aDomSteps() : []]].forEach(function(g){
+      $(g[0]).replaceChildren.apply($(g[0]), g[1].map(function(x){ var li = document.createElement('li'); li.textContent = x; return li; }));
+    });
+    var notes = [];
+    if (!domOn) notes.push(T('Aplikasi dibuka lewat HTTP. Untuk domain dan HTTPS, isi bagian Domain.'));
+    else if (cv('A_BIND') === 'lan') notes.push(T('Dengan domain, Akses port sebaiknya Hanya PC ini, supaya aplikasi tidak bisa dibuka tanpa lewat domain.'));
     if (eol) notes.unshift(T('.NET 8 dan 9 tidak mendapat perbaikan keamanan lagi sejak 10 November 2026. Sebaiknya naikkan aplikasi ke .NET 10.'));
     $('aNotes').textContent = notes.join(' ');
     aValidate();
@@ -2857,6 +3477,7 @@ exit /b 0
   });
   $('aDlBat').addEventListener('click', function(){ if (aValidate('focus')) download(aBase() + '.bat', aBuildBat()); });
   $('aDlEnv').addEventListener('click', function(){ if (aValidate('focus')) download(aBase() + '.env', aBuildEnv()); });
+  $('aDlDomain').addEventListener('click', function(){ if (aValidate('focus')) download(aDomFile(), aBuildDomain()); });
   $('aDlCompose').addEventListener('click', function(){ if (aValidate('focus')) download('docker-compose.yml', aBuildCompose()); });
 
   // ===================== MODE GELAP =====================

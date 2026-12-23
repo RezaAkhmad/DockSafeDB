@@ -8,6 +8,7 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
 - Mode terang dan gelap, mengikuti pengaturan Windows atau dipilih di halaman
 - Membuat container lewat file `.bat` atau `docker-compose.yml`
 - Menjalankan hasil publish aplikasi .NET (Kestrel) di Docker, atau langsung di Windows tanpa Docker
+- Memasang domain untuk aplikasi .NET, dengan HTTPS otomatis (Caddy) atau Cloudflare Tunnel
 - Backup database dan Docker volume, dengan jadwal Task Scheduler
 - Restore dengan konfirmasi dan backup pengaman otomatis
 - Backup lama hanya dihapus jika backup baru berhasil
