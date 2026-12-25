@@ -1813,6 +1813,9 @@ try {
         Write-Host "  $($b.Nama) $($b.Pilih.tag_name)"
         Unduh $b.Pilih $b.berkas "$Unduhan\$($b.Kunci).zip"
         Expand-Archive "$Unduhan\$($b.Kunci).zip" "$Unduhan\$($b.Kunci)"
+        # robocopy melewati file yang ukuran dan waktunya sama, jadi waktunya dibuat baru
+        $kini = Get-Date
+        Get-ChildItem "$Unduhan\$($b.Kunci)" -Recurse -File -Force | ForEach-Object { $_.LastWriteTime = $kini }
         if ($b.dll -and -not (Test-Path "$Unduhan\$($b.Kunci)\$($b.dll)")) { throw "Isi rilis $($b.Nama) tidak lengkap: $($b.dll) tidak ada." }
         if (-not (Test-Path "$Unduhan\$($b.Kunci)\appsettings.json") -and -not (Test-Path "$($b.Folder)\appsettings.json")) { throw "appsettings.json $($b.Nama) tidak ada di folder situs maupun di rilis: $($b.Folder)" }
         if ($b.AdaMigration) {
@@ -3212,6 +3215,7 @@ exit /b 0
     ["[2/5] Mengunduh. Situs masih jalan...", "[2/5] Downloading. The site is still running..."],
     ["Isi rilis $($b.Nama) tidak lengkap: $($b.dll) tidak ada.", "The release of $($b.Nama) is incomplete: $($b.dll) is missing."],
     ["appsettings.json $($b.Nama) tidak ada di folder situs maupun di rilis:", "appsettings.json of $($b.Nama) is neither in the site folder nor in the release:"],
+    ["# robocopy melewati file yang ukuran dan waktunya sama, jadi waktunya dibuat baru", "# robocopy skips files with the same size and time, so give them a new time"],
     ["[3/5] Cek migration database", "[3/5] Checking database migrations"],
     ["DIBATALKAN. Jalankan migration dulu, lalu buka file ini lagi.", "CANCELED. Run the migrations first, then open this file again."],
     ["Belum ada yang dipasang.", "Nothing was installed."],
