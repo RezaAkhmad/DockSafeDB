@@ -10,7 +10,7 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
 - Menjalankan hasil publish aplikasi .NET (Kestrel) di Docker, atau langsung di Windows tanpa Docker
 - Memasang domain untuk aplikasi .NET, dengan HTTPS otomatis (Caddy) atau Cloudflare Tunnel
 - Memasang rilis aplikasi .NET dari GitHub Releases ke IIS, tanpa source code di server
-- Backup database dan Docker volume, dengan jadwal Task Scheduler
+- Backup database dan Docker volume, dengan jadwal Task Scheduler, bisa beberapa kali sehari
 - Backup terjadwal tanpa Docker: PostgreSQL di Windows, server lain, atau cloud, dan SQL Server di PC yang sama
 - Restore dengan konfirmasi dan backup pengaman otomatis
 - Backup lama hanya dihapus jika backup baru berhasil

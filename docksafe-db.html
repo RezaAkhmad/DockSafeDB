@@ -255,8 +255,9 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
       <input id="BACKUP_DIR" required value="D:\Backup\Docker">
       <div class="row">
         <div><label for="RETENTION_DAYS">Simpan (hari)</label><input id="RETENTION_DAYS" required type="number" min="1" value="14"></div>
-        <div><label for="TASK_TIME">Jam jalan</label><input id="TASK_TIME" required type="time" value="02:00"></div>
+        <div><label for="TASK_TIME">Jam jalan</label><input id="TASK_TIME" required aria-describedby="h_TASK_TIME" value="02:00" placeholder="02:00 12:00 18:00"></div>
       </div>
+      <div class="hint" id="h_TASK_TIME">Format 24 jam. Untuk beberapa kali sehari, pisahkan dengan spasi, misalnya 02:00 12:00 18:00.</div>
       <label for="TASK_NAME">Nama task</label>
       <input id="TASK_NAME" required value="DockSafeBackup">
       <label for="FILE_NAME">Nama file .bat</label>
@@ -2179,7 +2180,8 @@ set "BACKUP_NAME={{BACKUP_NAME}}"
 REM Simpan backup berapa hari, yang lebih lama dihapus
 set "RETENTION_DAYS={{RETENTION_DAYS}}"
 
-REM Jadwal Task Scheduler (format HH:mm)
+REM Jadwal Task Scheduler (format HH:mm). Beberapa jam dipisahkan spasi, misalnya 02:00 12:00
+REM Setelah mengubah jam, jalankan install sekali lagi
 set "TASK_NAME={{TASK_NAME}}"
 set "TASK_TIME={{TASK_TIME}}"
 REM ==========================================================
@@ -2685,7 +2687,7 @@ for %%F in ("%SELF%" "%ENV_FILE%") do (
 )
 echo Mendaftarkan task "%TASK_NAME%" setiap hari jam %TASK_TIME% ...
 REM Menyusul jika jadwal terlewat, dan tetap jalan saat laptop memakai baterai
-powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $a = New-ScheduledTaskAction -Execute $env:SELF -Argument 'auto'; $t = New-ScheduledTaskTrigger -Daily -At $env:TASK_TIME; $p = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Register-ScheduledTask -TaskName $env:TASK_NAME -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null"
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $a = New-ScheduledTaskAction -Execute $env:SELF -Argument 'auto'; $t = $env:TASK_TIME.Split(' ') | Where-Object { $_ } | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }; $p = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Register-ScheduledTask -TaskName $env:TASK_NAME -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null"
 if errorlevel 1 goto :err_task
 echo Berhasil. Tes sekarang dengan:
 echo     schtasks /run /tn "%TASK_NAME%"
@@ -2774,7 +2776,8 @@ set "BACKUP_DIR={{BACKUP_DIR}}"
 REM Simpan backup berapa hari, yang lebih lama dihapus
 set "RETENTION_DAYS={{RETENTION_DAYS}}"
 
-REM Jadwal Task Scheduler (format HH:mm)
+REM Jadwal Task Scheduler (format HH:mm). Beberapa jam dipisahkan spasi, misalnya 02:00 12:00
+REM Setelah mengubah jam, jalankan install sekali lagi
 set "TASK_NAME={{TASK_NAME}}"
 set "TASK_TIME={{TASK_TIME}}"
 REM ==========================================================
@@ -3311,15 +3314,16 @@ REM ==================== TASK SCHEDULER =====================
 :install
 if not exist "%ENV_FILE%" echo PERINGATAN: File password belum ada: %ENV_FILE%
 echo Mendaftarkan task "%TASK_NAME%" setiap hari jam %TASK_TIME% ...
-schtasks /create /tn "%TASK_NAME%" /tr "\"%~f0\" auto" /sc daily /st %TASK_TIME% /rl highest /f
+for /f "tokens=1" %%H in ("%TASK_TIME%") do set "FIRST_TIME=%%H"
+schtasks /create /tn "%TASK_NAME%" /tr "\"%~f0\" auto" /sc daily /st %FIRST_TIME% /rl highest /f
 if errorlevel 1 (
     echo GAGAL. Jalankan file ini dengan "Run as administrator".
     pause
     exit /b 1
 )
 REM Menyusul jika jadwal terlewat, dan tetap jalan saat laptop memakai baterai
-powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Set-ScheduledTask -TaskName $env:TASK_NAME -Settings $s | Out-Null"
-if errorlevel 1 echo PERINGATAN: jadwal terpasang, tetapi pengaturan baterai dan jadwal susulan gagal diterapkan.
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $t = $env:TASK_TIME.Split(' ') | Where-Object { $_ } | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }; $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Set-ScheduledTask -TaskName $env:TASK_NAME -Trigger $t -Settings $s | Out-Null"
+if errorlevel 1 echo PERINGATAN: hanya jadwal jam %FIRST_TIME% yang terpasang. Jam lain, jadwal susulan, dan pengaturan baterai gagal diterapkan.
 echo Berhasil. Tes sekarang dengan:
 echo     schtasks /run /tn "%TASK_NAME%"
 pause
@@ -3374,6 +3378,8 @@ exit /b 0
     ["Folder tujuan backup", "Backup folder"],
     ["Simpan (hari)", "Keep for (days)"],
     ["Jam jalan", "Run at"],
+    ["Format 24 jam. Untuk beberapa kali sehari, pisahkan dengan spasi, misalnya 02:00 12:00 18:00.", "24-hour format. For several runs a day, separate the times with spaces, for example 02:00 12:00 18:00."],
+    ["Jam harus berformat 24 jam, misalnya 02:00 atau 02:00 12:00 18:00.", "Times must use the 24-hour format, for example 02:00 or 02:00 12:00 18:00."],
     ["Nama task", "Task name"],
     ["Nama file .bat", ".bat file name"],
     ["Beri nama berbeda jika punya beberapa backup (misal backup-postgres, backup-sqlserver), dan bedakan juga nama task-nya.", "If you have several backups, give each file (for example backup-postgres, backup-sqlserver) and each task its own name."],
@@ -3686,7 +3692,8 @@ exit /b 0
     ["Docker volume yang ikut di-backup, pisahkan spasi. Kosong = tidak ada.", "Docker volumes to back up, separated by spaces. Empty = none."],
     ["REM Folder tujuan backup", "REM Backup folder"],
     ["Simpan backup berapa hari, yang lebih lama dihapus", "Days to keep backups, older ones are deleted"],
-    ["Jadwal Task Scheduler (format HH:mm)", "Task Scheduler time (HH:mm format)"],
+    ["Jadwal Task Scheduler (format HH:mm). Beberapa jam dipisahkan spasi, misalnya 02:00 12:00", "Task Scheduler times (HH:mm format). Separate several times with spaces, for example 02:00 12:00"],
+    ["Setelah mengubah jam, jalankan install sekali lagi", "After changing the times, run install again"],
     ["belum diisi di bagian KONFIGURASI.", "is not set in the CONFIGURATION section."],
     ["DB_TYPE harus postgres atau mssql, sekarang:", "DB_TYPE must be postgres or mssql, current value:"],
     ["===== Mulai backup", "===== Starting backup"],
@@ -3754,7 +3761,7 @@ exit /b 0
     ["Mendaftarkan task \"%TASK_NAME%\" setiap hari jam %TASK_TIME% ...", "Adding task \"%TASK_NAME%\" to run daily at %TASK_TIME% ..."],
     ["GAGAL. Jalankan file ini dengan \"Run as administrator\".", "FAILED. Run this file with \"Run as administrator\"."],
     ["Menyusul jika jadwal terlewat, dan tetap jalan saat laptop memakai baterai", "Catch up on missed runs, and run on battery power too"],
-    ["PERINGATAN: jadwal terpasang, tetapi pengaturan baterai dan jadwal susulan gagal diterapkan.", "WARNING: the schedule was added, but the battery and missed-run settings could not be applied."],
+    ["PERINGATAN: hanya jadwal jam %FIRST_TIME% yang terpasang. Jam lain, jadwal susulan, dan pengaturan baterai gagal diterapkan.", "WARNING: only the %FIRST_TIME% schedule was added. Other times, missed runs, and battery settings could not be applied."],
     ["Berhasil. Tes sekarang dengan:", "Done. Test it now with:"],
     ["= UMUM =", "= COMMON ="],
     ["= VERSI =", "= VERSION ="],
@@ -4031,7 +4038,7 @@ exit /b 0
     ["Biasanya hanya beberapa menit. Biarkan halaman ini terbuka, aplikasi akan muncul sendiri begitu siap dipakai.", "This usually takes a few minutes. Keep this page open, the app will appear as soon as it is ready."],
     [">Coba buka sekarang<", ">Try again now<"]
   ];
-  var CHANGELOG_EN = {"1.16.0": "Scheduled backup without Docker: PostgreSQL on Windows, another server, or the cloud, and SQL Server on this PC. The schedule runs even when nobody is signed in to Windows.", "1.15.0": "Install Release is safer for a database that already has data: migration files that have already been run can be marked as done. Separate migration folders for each site, appsettings is not part of the release, and clearer error messages. Download pasang-rilis.bat and rilis.yml again.", "1.14.0": "Install Release menu: .NET apps on IIS are installed from GitHub Releases with one .bat file, can go back to an earlier version, and the server does not need the source code.", "1.13.0": "Domains for .NET apps: direct with automatic HTTPS (Caddy), through Cloudflare Tunnel, or on the office network only.", "1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.17.0": "Backups can be scheduled several times a day, with or without Docker. Download the .bat file again, then run install once more.", "1.16.0": "Scheduled backup without Docker: PostgreSQL on Windows, another server, or the cloud, and SQL Server on this PC. The schedule runs even when nobody is signed in to Windows.", "1.15.0": "Install Release is safer for a database that already has data: migration files that have already been run can be marked as done. Separate migration folders for each site, appsettings is not part of the release, and clearer error messages. Download pasang-rilis.bat and rilis.yml again.", "1.14.0": "Install Release menu: .NET apps on IIS are installed from GitHub Releases with one .bat file, can go back to an earlier version, and the server does not need the source code.", "1.13.0": "Domains for .NET apps: direct with automatic HTTPS (Caddy), through Cloudflare Tunnel, or on the office network only.", "1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -4061,9 +4068,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.16.0';
-  var GEN_BUILD   = '2026-12-25 21:45';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.17.0';
+  var GEN_BUILD   = '2026-12-25 21:50';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.17.0', '2026-12-25', 'Backup bisa dijadwalkan beberapa kali sehari, dengan atau tanpa Docker. Download ulang file .bat, lalu jalankan install sekali lagi.'],
     ['1.16.0', '2026-12-25', 'Backup terjadwal tanpa Docker: PostgreSQL di Windows, server lain, atau cloud, dan SQL Server di PC ini. Jadwal tetap jalan walau tidak ada yang login ke Windows.'],
     ['1.15.0', '2026-12-25', 'Pasang Rilis lebih aman untuk database yang sudah berisi: file migration yang sudah pernah dijalankan bisa ditandai selesai. Folder migration terpisah untuk tiap situs, appsettings tidak ikut rilis, dan pesan kesalahan lebih jelas. Download ulang pasang-rilis.bat dan rilis.yml.'],
     ['1.14.0', '2026-12-25', 'Menu Pasang Rilis: aplikasi .NET di IIS dipasang dari GitHub Releases dengan satu file .bat, bisa kembali ke versi sebelumnya, dan server tidak perlu menyimpan source code.'],
@@ -4192,6 +4200,12 @@ exit /b 0
     return h.split('\\').join('-').replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'localhost';
   }
 
+  // jam jalan: 2:00, 02.00, dan pemisah koma dirapikan, lalu diurutkan tanpa jam kembar
+  function taskTimes(){
+    return v('TASK_TIME').split(/[\s,;]+/).filter(Boolean).map(function(x){ return x.replace('.', ':').replace(/^(\d):/, '0$1:'); })
+      .sort().filter(function(x, i, a){ return x !== a[i - 1]; });
+  }
+
   function buildBat(){
     var vals = {
       DB_HOST: v('W_HOST'),
@@ -4212,7 +4226,7 @@ exit /b 0
       BACKUP_DIR: v('BACKUP_DIR').replace(/[\\\/]+$/,''),
       RETENTION_DAYS: v('RETENTION_DAYS'),
       TASK_NAME: v('TASK_NAME'),
-      TASK_TIME: v('TASK_TIME')
+      TASK_TIME: taskTimes().join(' ')
     };
     var out = trScript(bMode === 'windows' ? batWindowsText : batText);
     Object.keys(vals).forEach(function(k){
@@ -4279,6 +4293,7 @@ exit /b 0
         if (/\s/.test(pass)) errs.push([k, T('Password mengandung spasi, pastikan tidak ada spasi di awal/akhir.')]);
       } else if (/"/.test(v(k)) && k !== 'DB_USER') errs.push([k, labelOf(k) + ': ' + T('Isian tidak boleh mengandung tanda kutip ganda (").')]);
     });
+    if (v('TASK_TIME') && !(taskTimes().length && taskTimes().every(function(x){ return /^([01]\d|2[0-3]):[0-5]\d$/.test(x); }))) errs.push(['TASK_TIME', T('Jam harus berformat 24 jam, misalnya 02:00 atau 02:00 12:00 18:00.')]);
     if (win){
       var host = v('W_HOST'), path = /^[a-zA-Z]:\\[^"<>|?*:%&^!]+$/;
       if (host && dbType === 'mssql' && !/^(localhost|127\.0\.0\.1|\.)(\\[a-zA-Z0-9_$]+|,\d+)?$/i.test(host)) errs.push(['W_HOST', T('SQL Server harus terpasang di PC ini. Isi localhost atau localhost\\NAMA_INSTANCE.')]);
