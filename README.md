@@ -9,6 +9,7 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
 - Membuat container lewat file `.bat` atau `docker-compose.yml`
 - Menjalankan hasil publish aplikasi .NET (Kestrel) di Docker, atau langsung di Windows tanpa Docker
 - Memasang domain untuk aplikasi .NET, dengan HTTPS otomatis (Caddy) atau Cloudflare Tunnel
+- Memasang rilis aplikasi .NET dari GitHub Releases ke IIS, tanpa source code di server
 - Backup database dan Docker volume, dengan jadwal Task Scheduler
 - Restore dengan konfirmasi dan backup pengaman otomatis
 - Backup lama hanya dihapus jika backup baru berhasil
@@ -16,6 +17,7 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
 ## Kebutuhan
 
 - Windows dengan Docker Desktop
+- Khusus menu Pasang Rilis: IIS dengan ASP.NET Core Hosting Bundle, tanpa Docker
 - Khusus aplikasi .NET tanpa Docker: ASP.NET Core Runtime x64 sesuai versi aplikasi
 - Browser untuk membuka `docksafe-db.html`
 
