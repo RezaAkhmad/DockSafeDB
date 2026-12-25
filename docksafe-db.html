@@ -158,6 +158,7 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
     <button type="button" aria-current="page" data-view="viewBackup">Backup &amp; Restore</button>
     <button type="button" data-view="viewCreate">Buat Container</button>
     <button type="button" data-view="viewApp">Aplikasi .NET</button>
+    <button type="button" data-view="viewRelease">Pasang Rilis</button>
   </nav>
   <div class="nav" id="langSwitch" role="group" aria-label="Bahasa / Language" data-no-i18n>
     <button type="button" data-lang="id" lang="id" title="Bahasa Indonesia">ID</button>
@@ -552,6 +553,122 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
       <pre role="region" aria-labelledby="aTabDomain" tabindex="0"><code id="aOutDomain"></code></pre>
     </div>
     <div class="pane" id="apGuide" role="tabpanel" aria-labelledby="tab_apGuide" tabindex="0"><ol id="aGuide"></ol><div id="aDomGuideBox"><h3>Memasang domain</h3><ol id="aDomGuide"></ol></div><p class="hint" style="margin-top:14px" id="aNotes"></p></div>
+  </section>
+</main>
+
+<main class="view" id="viewRelease">
+  <section class="card">
+    <h2>Pasang rilis dari GitHub ke IIS</h2>
+
+    <fieldset>
+      <legend>Aplikasi</legend>
+      <label for="R_NAME">Nama aplikasi</label>
+      <input id="R_NAME" required aria-describedby="h_R_NAME" value="MyApp">
+      <div class="hint" id="h_R_NAME">Tampil di jendela pemasangan dan di halaman yang dilihat pengunjung saat aplikasi diperbarui.</div>
+      <label for="R_COUNT">Jumlah situs</label>
+      <select id="R_COUNT" aria-describedby="h_R_COUNT">
+        <option value="1">1 situs</option>
+        <option value="2">2 situs (misalnya API dan web)</option>
+      </select>
+      <div class="hint" id="h_R_COUNT">Tiap situs punya repo sendiri. Dua situs dihentikan dan dipasang bersama.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Situs pertama</legend>
+      <label for="R_REPO">Repo GitHub</label>
+      <input id="R_REPO" required aria-describedby="h_R_REPO" placeholder="pemilik/nama-repo">
+      <div class="hint" id="h_R_REPO">Boleh juga alamat lengkapnya, misalnya https://github.com/pemilik/nama-repo.</div>
+      <div class="row">
+        <div><label for="R_PROJ">File .csproj</label><input id="R_PROJ" required value="MyApp.csproj" aria-describedby="h_R_PROJ"></div>
+        <div><label for="R_VER">Versi .NET</label>
+        <select id="R_VER">
+          <option value="10.0">.NET 10 (LTS)</option>
+          <option value="11.0">.NET 11</option>
+          <option value="9.0">.NET 9 (tidak didukung lagi)</option>
+          <option value="8.0">.NET 8 (tidak didukung lagi)</option>
+        </select></div>
+      </div>
+      <div class="hint" id="h_R_PROJ">Lokasinya di dalam repo, misalnya src/MyApp/MyApp.csproj.</div>
+      <div class="row">
+        <div><label for="R_SITE">Nama situs di IIS</label><input id="R_SITE" required aria-describedby="h_R_SITE" value="myapp"></div>
+        <div><label for="R_BRANCH">Branch rilis</label><input id="R_BRANCH" required value="main"></div>
+      </div>
+      <div class="hint" id="h_R_SITE">Sama seperti di IIS Manager. Untuk aplikasi di bawah sebuah situs, tulis Nama Situs/nama-aplikasi.</div>
+      <label for="R_URL">Alamat untuk dicek setelah dipasang</label>
+      <input id="R_URL" placeholder="kosongkan jika tidak perlu, misalnya http://localhost:8080/">
+      <label for="R_KEEP">File di server yang tidak boleh ditimpa</label>
+      <input id="R_KEEP" aria-describedby="h_R_KEEP" placeholder="kosongkan jika tidak perlu">
+      <div class="hint" id="h_R_KEEP">appsettings*.json selalu dijaga. Tambahkan nama file lain, pisahkan dengan koma. File yang tidak ada di rilis, misalnya unggahan, tidak pernah dihapus.</div>
+      <label for="R_MIG">Folder migration .sql di repo</label>
+      <input id="R_MIG" placeholder="kosongkan jika tidak perlu, misalnya Migrations">
+    </fieldset>
+
+    <fieldset id="rTwoBox">
+      <legend>Situs kedua</legend>
+      <label for="R2_REPO">Repo GitHub</label>
+      <input id="R2_REPO" required aria-describedby="h_R2_REPO" placeholder="pemilik/nama-repo-web">
+      <div class="hint" id="h_R2_REPO">Boleh juga alamat lengkapnya, misalnya https://github.com/pemilik/nama-repo.</div>
+      <div class="row">
+        <div><label for="R2_PROJ">File .csproj</label><input id="R2_PROJ" required value="MyWeb.csproj" aria-describedby="h_R2_PROJ"></div>
+        <div><label for="R2_VER">Versi .NET</label>
+        <select id="R2_VER">
+          <option value="10.0">.NET 10 (LTS)</option>
+          <option value="11.0">.NET 11</option>
+          <option value="9.0">.NET 9 (tidak didukung lagi)</option>
+          <option value="8.0">.NET 8 (tidak didukung lagi)</option>
+        </select></div>
+      </div>
+      <div class="hint" id="h_R2_PROJ">Lokasinya di dalam repo, misalnya src/MyApp/MyApp.csproj.</div>
+      <div class="row">
+        <div><label for="R2_SITE">Nama situs di IIS</label><input id="R2_SITE" required aria-describedby="h_R2_SITE" value="myweb"></div>
+        <div><label for="R2_BRANCH">Branch rilis</label><input id="R2_BRANCH" required value="main"></div>
+      </div>
+      <div class="hint" id="h_R2_SITE">Sama seperti di IIS Manager. Untuk aplikasi di bawah sebuah situs, tulis Nama Situs/nama-aplikasi.</div>
+      <label for="R2_URL">Alamat untuk dicek setelah dipasang</label>
+      <input id="R2_URL" placeholder="kosongkan jika tidak perlu, misalnya http://localhost:8080/">
+      <label for="R2_KEEP">File di server yang tidak boleh ditimpa</label>
+      <input id="R2_KEEP" aria-describedby="h_R2_KEEP" placeholder="kosongkan jika tidak perlu">
+      <div class="hint" id="h_R2_KEEP">appsettings*.json selalu dijaga. Tambahkan nama file lain, pisahkan dengan koma. File yang tidak ada di rilis, misalnya unggahan, tidak pernah dihapus.</div>
+      <label for="R2_MIG">Folder migration .sql di repo</label>
+      <input id="R2_MIG" placeholder="kosongkan jika tidak perlu, misalnya Migrations">
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" class="btn primary" id="rDlBat">Download pasang-rilis.bat</button>
+      <button type="button" class="btn" id="rDlIni">Download pasang-rilis.ini</button>
+      <button type="button" class="btn" id="rDlOff">Download app_offline.htm</button>
+      <button type="button" class="btn" id="rDlYml">Download rilis.yml</button>
+      <button type="button" class="btn" id="rDlYml2">Download rilis.yml</button>
+    </div>
+
+    <div role="status"><div class="warn" id="rWarn"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="tabs" id="rTabs" role="tablist" aria-label="Hasil">
+      <button type="button" role="tab" id="tab_rpGuide" data-p="rpGuide" aria-selected="true">Cara pakai</button>
+      <button type="button" role="tab" id="tab_rpIni" data-p="rpIni" aria-selected="false" tabindex="-1">pasang-rilis.ini</button>
+      <button type="button" role="tab" id="tab_rpYml" data-p="rpYml" aria-selected="false" tabindex="-1">rilis.yml</button>
+      <button type="button" role="tab" id="tab_rpYml2" data-p="rpYml2" aria-selected="false" tabindex="-1">rilis.yml</button>
+      <button type="button" role="tab" id="tab_rpBat" data-p="rpBat" aria-selected="false" tabindex="-1">pasang-rilis.bat</button>
+    </div>
+    <div class="pane on" id="rpGuide" role="tabpanel" aria-labelledby="tab_rpGuide" tabindex="0"><ol id="rGuide"></ol><p class="hint" style="margin-top:14px" id="rNotes"></p></div>
+    <div class="pane" id="rpIni" role="tabpanel" aria-labelledby="tab_rpIni">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="rOutIni">Salin</button></div>
+      <pre role="region" aria-labelledby="tab_rpIni" tabindex="0"><code id="rOutIni"></code></pre>
+    </div>
+    <div class="pane" id="rpYml" role="tabpanel" aria-labelledby="tab_rpYml">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="rOutYml">Salin</button></div>
+      <pre role="region" aria-labelledby="tab_rpYml" tabindex="0"><code id="rOutYml"></code></pre>
+    </div>
+    <div class="pane" id="rpYml2" role="tabpanel" aria-labelledby="tab_rpYml2">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="rOutYml2">Salin</button></div>
+      <pre role="region" aria-labelledby="tab_rpYml2" tabindex="0"><code id="rOutYml2"></code></pre>
+    </div>
+    <div class="pane" id="rpBat" role="tabpanel" aria-labelledby="tab_rpBat">
+      <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" data-copy="rOutBat">Salin</button></div>
+      <pre role="region" aria-labelledby="tab_rpBat" tabindex="0"><code id="rOutBat"></code></pre>
+    </div>
   </section>
 </main>
 
@@ -1401,6 +1518,510 @@ echo ERROR: Token tidak dikenali. Token Cloudflare Tunnel diawali eyJ.
 exit /b 1
 </script>
 
+<script type="text/plain" id="relBatTemplate">
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+title Pasang Rilis
+
+rem =====================================================================
+rem  Mengunduh rilis aplikasi dari GitHub lalu memasangnya di folder situs
+rem  IIS. Tidak perlu source code, git, atau .NET SDK.
+rem
+rem  File ini sama untuk semua aplikasi. Yang berbeda hanya isi
+rem  pasang-rilis.ini. Pakai satu folder untuk tiap aplikasi, berisi:
+rem    pasang-rilis.bat, pasang-rilis.ini, app_offline.htm
+rem
+rem  Migration database TIDAK dijalankan oleh file ini.
+rem
+rem  Generator : DockSafe DB v{{GEN_VERSION}}
+rem  Dibuat    : {{GENERATED_AT}}
+rem =====================================================================
+
+set "FILE_INI=%~f0"
+set "ROOT=%~dp0"
+if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
+
+fltmc >nul 2>&1
+if not errorlevel 1 goto mulai
+echo Meminta izin administrator...
+powershell -NoProfile -Command "Start-Process -FilePath $env:FILE_INI -Verb RunAs"
+if errorlevel 1 (
+    echo Izin administrator ditolak. Tidak ada yang diubah.
+    pause
+)
+exit /b
+
+:mulai
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:FILE_INI); & ([ScriptBlock]::Create($t.Substring($t.LastIndexOf('#'+':POWERSHELL'))))"
+set "KODE=%ERRORLEVEL%"
+echo.
+pause
+exit /b %KODE%
+
+#:POWERSHELL
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
+$Root       = $env:ROOT
+$GitHub     = 'https://api.github.com/repos'
+$Unduhan    = "$Root\_rilis-unduhan"
+$Cadangan   = "$Root\_publish-cadangan"
+$Halaman    = "$Root\app_offline.htm"
+$Tanda      = "$Root\migration-selesai.txt"
+$FolderSql  = "$Root\Migrations"
+$FileToken  = "$Root\token-github.dat"
+$FileIni    = "$Root\pasang-rilis.ini"
+
+# ----------------------------- Pengaturan -----------------------------
+# Tiap [bagian] di pasang-rilis.ini adalah satu situs IIS dengan satu repo.
+function Baca-Pengaturan {
+    if (-not (Test-Path $FileIni)) { throw 'pasang-rilis.ini tidak ada di folder yang sama dengan file .bat ini.' }
+    $dikenal = 'nama', 'repo', 'situs', 'berkas', 'dll', 'cek', 'jaga', 'migration'
+    $hasil = @(); $b = $null; $no = 0
+    foreach ($baris in (Get-Content $FileIni -Encoding UTF8)) {
+        $no++; $t = $baris.Trim()
+        if ($t -eq '' -or $t[0] -eq ';' -or $t[0] -eq '#') { continue }
+        if ($t -match '^\[([A-Za-z0-9_-]+)\]$') {
+            $kunci = $Matches[1]
+            if ($kunci -eq 'aplikasi') { $b = $null; continue }
+            if ($hasil | Where-Object { $_.Kunci -eq $kunci }) { throw "pasang-rilis.ini: bagian [$kunci] tertulis dua kali." }
+            $b = @{ Kunci = $kunci }; $hasil += $b; continue
+        }
+        if ($t -notmatch '^([A-Za-z]+)\s*=\s*(.*)$') { throw "pasang-rilis.ini baris ${no} tidak dikenali: $t" }
+        $k = $Matches[1].ToLower(); $v = $Matches[2].Trim()
+        if ($null -eq $b) { if ($k -eq 'nama') { $Aplikasi.Nama = $v; continue }; throw "pasang-rilis.ini baris ${no}: '$k' harus berada di bawah sebuah [bagian]." }
+        if ($dikenal -notcontains $k) { throw "pasang-rilis.ini baris ${no}: '$k' tidak dikenal." }
+        $b[$k] = $v
+    }
+    if ($hasil.Count -eq 0) { throw 'pasang-rilis.ini belum berisi [bagian] apa pun.' }
+    foreach ($b in $hasil) {
+        if ("$($b.repo)" -notmatch '^[\w.-]+/[\w.-]+$') { throw "pasang-rilis.ini [$($b.Kunci)]: repo harus berbentuk pemilik/nama-repo." }
+        if (-not $b.situs) { throw "pasang-rilis.ini [$($b.Kunci)]: situs belum diisi." }
+        if (-not $b.nama) { $b.nama = $b.Kunci }
+        if (-not $b.berkas) { $b.berkas = "$($b.Kunci).zip" }
+        $b.Jaga = @('appsettings*.json') + @("$($b.jaga)".Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $b.AdaMigration = "$($b.migration)" -match '^(ya|y|1|true)$'
+    }
+    return $hasil
+}
+
+function Judul($teks, $warna = 'Cyan') { Write-Host ''; Write-Host $teks -ForegroundColor $warna }
+
+function Tanya-YT($teks) {
+    while ($true) {
+        $j = Read-Host "$teks [Y = sudah, T = belum]"
+        if ($null -eq $j) { return $false }
+        if ($j.Trim() -match '^[Yy]') { return $true }
+        if ($j.Trim() -match '^[TtNn]') { return $false }
+    }
+}
+
+# ---------------------------- Token GitHub ----------------------------
+# Disimpan terenkripsi, hanya bisa dibuka akun Windows ini di komputer ini.
+function Minta-Token {
+    Write-Host ''
+    Write-Host 'Token GitHub diperlukan (Fine-grained, Contents: Read-only) untuk repo:'
+    foreach ($b in $Bagian) { Write-Host "  $($b.repo)" }
+    Write-Host 'Klik kanan untuk menempel, lalu tekan Enter. Tulisannya tidak akan terlihat jelas, itu normal.'
+    $aman = Read-Host 'Token' -AsSecureString
+    if ($null -eq $aman -or $aman.Length -eq 0) { throw 'Token kosong. Tidak ada yang diubah.' }
+    ConvertFrom-SecureString $aman | Set-Content $FileToken -Encoding ASCII
+}
+
+function Ambil-Token {
+    if (-not (Test-Path $FileToken)) { Minta-Token }
+    try { $aman = (Get-Content $FileToken -Raw).Trim() | ConvertTo-SecureString }
+    catch {
+        Write-Host 'Token yang tersimpan tidak bisa dibuka oleh akun Windows ini.' -ForegroundColor Yellow
+        Minta-Token
+        $aman = (Get-Content $FileToken -Raw).Trim() | ConvertTo-SecureString
+    }
+    return (New-Object Net.NetworkCredential('', $aman)).Password.Trim()
+}
+
+# ------------------------------- GitHub -------------------------------
+function Daftar-Rilis($b) {
+    $url = "$GitHub/$($b.repo)/releases?per_page=15"
+    for ($ke = 1; ; $ke++) {
+        $kepala = @{ Authorization = "Bearer $(Ambil-Token)"; Accept = 'application/vnd.github+json' }
+        try { $hasil = Invoke-RestMethod -Uri $url -Headers $kepala -UserAgent 'pasang-rilis' -UseBasicParsing; break }
+        catch {
+            $kode = 0
+            if ($_.Exception -is [Net.WebException] -and $_.Exception.Response) { $kode = [int]$_.Exception.Response.StatusCode }
+            if ($kode -eq 401 -and $ke -lt 3) {
+                Write-Host 'Token ditolak GitHub: salah atau sudah kedaluwarsa.' -ForegroundColor Yellow
+                Minta-Token
+                continue
+            }
+            if ($kode -eq 401) { throw 'Token ditolak GitHub: salah atau sudah kedaluwarsa.' }
+            if ($kode -eq 403 -or $kode -eq 404) { throw "Token tidak punya akses ke $($b.Repo). Periksa pilihan repo dan izin Contents: Read-only, lalu hapus token-github.dat untuk memasukkan token baru." }
+            throw "GitHub tidak bisa dihubungi: $($_.Exception.Message)"
+        }
+    }
+    return @($hasil | ForEach-Object { $_ } | Where-Object { -not $_.draft -and -not $_.prerelease } | Sort-Object { [DateTime]$_.published_at } -Descending)
+}
+
+function Unduh($rilis, $nama, $tujuan) {
+    $aset = $rilis.assets | Where-Object { $_.name -eq $nama } | Select-Object -First 1
+    if (-not $aset) { throw "File $nama tidak ada di rilis $($rilis.tag_name)." }
+    # GitHub mengalihkan ke alamat lain; token tidak boleh ikut dikirim ke sana.
+    $minta = [Net.HttpWebRequest]::Create($aset.url)
+    $minta.UserAgent = 'pasang-rilis'; $minta.Accept = 'application/octet-stream'; $minta.AllowAutoRedirect = $false
+    $minta.Headers.Add('Authorization', "Bearer $(Ambil-Token)")
+    $jawab = $minta.GetResponse()
+    $alih = $jawab.Headers['Location']
+    if ($alih) {
+        $jawab.Close()
+        $minta = [Net.HttpWebRequest]::Create($alih); $minta.UserAgent = 'pasang-rilis'
+        $jawab = $minta.GetResponse()
+    }
+    $masuk = $jawab.GetResponseStream(); $keluar = [IO.File]::Create($tujuan)
+    try { $masuk.CopyTo($keluar) } finally { $keluar.Close(); $masuk.Close(); $jawab.Close() }
+    if ((Get-Item $tujuan).Length -ne $aset.size) { throw "Unduhan $nama tidak lengkap. Coba lagi." }
+    if ($aset.digest -and $aset.digest -like 'sha256:*') {
+        if ((Get-FileHash $tujuan -Algorithm SHA256).Hash -ne $aset.digest.Substring(7)) { throw "Unduhan $nama rusak. Coba lagi." }
+    }
+}
+
+# --------------------------- Folder dan file --------------------------
+function Folder-Situs($b) {
+    $appcmd = "$env:windir\System32\inetsrv\appcmd.exe"
+    if (-not (Test-Path $appcmd)) { throw 'IIS tidak ditemukan di komputer ini.' }
+    $p = & $appcmd list vdir "$($b.Situs)/" /text:physicalPath | Select-Object -First 1
+    if (-not $p) { throw "Situs $($b.Situs) tidak ditemukan di IIS." }
+    return [Environment]::ExpandEnvironmentVariables($p).TrimEnd('\')
+}
+
+function Versi-Terpasang($folder) {
+    if (Test-Path "$folder\rilis.txt") { return (Get-Content "$folder\rilis.txt" -TotalCount 1).Trim() }
+    return 'belum dari rilis GitHub'
+}
+
+function Salin($dari, $ke, $opsi) {
+    & robocopy $dari $ke @opsi /R:5 /W:3 /NFL /NDL /NJH /NJS /NP | Out-Host
+    if ($LASTEXITCODE -ge 8) { throw "File gagal disalin ke $ke. Kemungkinan DLL masih terkunci." }
+}
+
+function Cadangkan($b) {
+    $c = "$Cadangan\$($b.Kunci)"
+    # app_offline.htm tertinggal = pemasangan sebelumnya terputus, isinya bisa tercampur.
+    if ((Test-Path "$($b.Folder)\app_offline.htm") -and (Test-Path $c)) { Write-Host "  $($b.Nama): memakai cadangan sebelumnya"; return }
+    Salin $b.Folder $c @('/MIR', '/XD', "$($b.Folder)\logs", '/XF', 'app_offline.htm')
+}
+
+function Hidupkan($daftar) {
+    foreach ($b in $daftar) {
+        $f = "$($b.Folder)\app_offline.htm"
+        if (Test-Path $f) { Remove-Item $f -Force }
+    }
+}
+
+function Menjawab($b) {
+    if (-not $b.cek) { return $true }
+    # alamat situs diarahkan ke server ini sendiri, tidak lewat internet
+    $u = [Uri]$b.cek; $kode = '000'
+    for ($i = 0; $i -lt 5; $i++) {
+        $kode = & curl.exe -k -s -o nul -w '%{http_code}' --max-time 30 --resolve "$($u.Host):$($u.Port):127.0.0.1" $b.cek
+        # selain 5xx dan tidak menjawab berarti aplikasinya hidup
+        if ($kode -ne '000' -and $kode -notlike '5*') { Write-Host "  $($b.Nama) menjawab, kode $kode"; return $true }
+        Start-Sleep 3
+    }
+    Write-Host "  [PERHATIAN] $($b.Nama) belum menjawab dengan benar, kode $kode" -ForegroundColor Yellow
+    return $false
+}
+
+# ------------------------------ Migration -----------------------------
+# File yang komentarnya memuat "Jalankan SESUDAH" atau "Run AFTER" ditanyakan setelah pemasangan.
+function Migration-Belum($jenis) {
+    if (-not (Test-Path $FolderSql)) { return @() }
+    $selesai = @(); if (Test-Path $Tanda) { $selesai = @(Get-Content $Tanda | ForEach-Object { $_.Trim() }) }
+    return @(Get-ChildItem $FolderSql -Filter *.sql | Sort-Object Name | Where-Object {
+        $j = if (Select-String -Path $_.FullName -Pattern 'Jalankan SESUDAH', 'Run AFTER' -SimpleMatch -CaseSensitive -Quiet) { 'SESUDAH' } else { 'SEBELUM' }
+        $j -eq $jenis -and $selesai -notcontains $_.Name
+    } | ForEach-Object { $_.Name })
+}
+
+function Tanya-Migration($jenis) {
+    $belum = @(Migration-Belum $jenis)
+    if ($belum.Count -eq 0) { return $true }
+    $kapan = @{ SEBELUM = 'sebelum pemasangan'; SESUDAH = 'setelah pemasangan' }[$jenis]
+    Write-Host "  Belum ditandai selesai, harus dijalankan ${kapan}:"
+    $belum | ForEach-Object { Write-Host "    $_" }
+    Write-Host "  Filenya ada di $FolderSql"
+    if (-not (Tanya-YT '  Semua migration di atas sudah dijalankan?')) { return $false }
+    Add-Content $Tanda (@('') + $belum) -Encoding ASCII
+    Write-Host '  Dicatat di migration-selesai.txt, tidak akan ditanyakan lagi.'
+    return $true
+}
+
+# ================================ Mulai ================================
+$Bagian = @(); $Aplikasi = @{ Nama = '' }; $pasang = @(); $mati = $false; $beres = $false; $kodeAkhir = 1
+try {
+    Write-Host '============================================================'
+    $Bagian = @(Baca-Pengaturan)
+    Write-Host "  PASANG RILIS  $($Aplikasi.Nama)"
+    Write-Host '============================================================'
+    if (-not (Test-Path $Halaman)) { throw 'app_offline.htm tidak ada di folder yang sama dengan file .bat ini.' }
+
+    foreach ($b in $Bagian) {
+        $b.Folder = Folder-Situs $b
+        if (-not (Test-Path $b.Folder)) { throw "Folder situs $($b.Nama) tidak ada: $($b.Folder)" }
+        if (Test-Path "$($b.Folder)\app_offline.htm") { Write-Host "[PERHATIAN] $($b.Nama) sedang mati: app_offline.htm tertinggal dari pemasangan sebelumnya." -ForegroundColor Yellow }
+    }
+
+    Judul '[1/5] Mengecek rilis di GitHub...'
+    foreach ($b in $Bagian) {
+        $b.Rilis = @(Daftar-Rilis $b)
+        if ($b.Rilis.Count -eq 0) { throw "Belum ada rilis di $($b.Repo)." }
+        $b.Terpasang = Versi-Terpasang $b.Folder
+        Write-Host "  $($b.Nama)  terpasang: $($b.Terpasang)"
+        Write-Host "       terbaru  : $($b.Rilis[0].tag_name)  $("$($b.Rilis[0].body)".Trim())"
+    }
+
+    Write-Host ''
+    Write-Host '  1 = pasang versi terbaru'
+    Write-Host '  2 = pilih versi lain, misalnya kembali ke versi sebelumnya'
+    Write-Host '  0 = keluar'
+    $menu = "$(Read-Host '  Pilihan')".Trim()
+    if ($menu -eq '1') {
+        foreach ($b in $Bagian) {
+            $b.Pilih = $b.Rilis[0]
+            if ($b.Terpasang -ne $b.Pilih.tag_name -or (Test-Path "$($b.Folder)\app_offline.htm")) { $pasang += $b }
+        }
+        if ($pasang.Count -eq 0) { Judul 'Sudah memakai versi terbaru. Tidak ada yang dipasang.' 'Green'; $beres = $true; exit 0 }
+    } elseif ($menu -eq '2') {
+        foreach ($b in $Bagian) {
+            Judul "  Versi $($b.Nama)"
+            for ($i = 0; $i -lt $b.Rilis.Count; $i++) {
+                $r = $b.Rilis[$i]; $ket = if ($r.tag_name -eq $b.Terpasang) { ' (terpasang)' } else { '' }
+                Write-Host ("  {0,2} = {1}{2}  {3}" -f ($i + 1), $r.tag_name, $ket, "$($r.body)".Trim())
+            }
+            $n = 0
+            $j = "$(Read-Host "  Nomor versi $($b.Nama), atau Enter bila tidak diganti")".Trim()
+            if ($j -eq '') { continue }
+            if (-not [int]::TryParse($j, [ref]$n) -or $n -lt 1 -or $n -gt $b.Rilis.Count) { throw "Nomor $j tidak ada di daftar." }
+            $b.Pilih = $b.Rilis[$n - 1]; $pasang += $b
+        }
+        if ($pasang.Count -eq 0) { Judul 'Tidak ada yang dipilih. Tidak ada yang diubah.'; $beres = $true; exit 0 }
+    } else { Judul 'Keluar. Tidak ada yang diubah.'; $beres = $true; exit 0 }
+
+    Judul '[2/5] Mengunduh. Situs masih jalan...'
+    if (Test-Path $Unduhan) { Remove-Item $Unduhan -Recurse -Force }
+    New-Item -ItemType Directory $Unduhan | Out-Null
+    foreach ($b in $pasang) {
+        Write-Host "  $($b.Nama) $($b.Pilih.tag_name)"
+        Unduh $b.Pilih $b.berkas "$Unduhan\$($b.Kunci).zip"
+        Expand-Archive "$Unduhan\$($b.Kunci).zip" "$Unduhan\$($b.Kunci)"
+        # robocopy melewati file yang ukuran dan waktunya sama, jadi waktunya dibuat baru
+        $kini = Get-Date
+        Get-ChildItem "$Unduhan\$($b.Kunci)" -Recurse -File -Force | ForEach-Object { $_.LastWriteTime = $kini }
+        if ($b.dll -and -not (Test-Path "$Unduhan\$($b.Kunci)\$($b.dll)")) { throw "Isi rilis $($b.Nama) tidak lengkap: $($b.dll) tidak ada." }
+        if (-not (Test-Path "$Unduhan\$($b.Kunci)\appsettings.json") -and -not (Test-Path "$($b.Folder)\appsettings.json")) { throw "appsettings.json $($b.Nama) tidak ada di folder situs maupun di rilis: $($b.Folder)" }
+        if ($b.AdaMigration) {
+            Unduh $b.Pilih 'migrations.zip' "$Unduhan\migrations.zip"
+            Expand-Archive "$Unduhan\migrations.zip" $FolderSql -Force
+        }
+    }
+
+    Judul '[3/5] Cek migration database'
+    if (-not (Tanya-Migration 'SEBELUM')) {
+        Judul 'DIBATALKAN. Jalankan migration dulu, lalu buka file ini lagi.' 'Yellow'
+        Write-Host 'Belum ada yang dipasang.'
+        $beres = $true; exit 1
+    }
+    Write-Host '  Tidak ada migration yang tertunda.'
+
+    Judul '[4/5] Memasang. JANGAN TUTUP JENDELA INI sampai selesai.'
+    foreach ($b in $pasang) { Cadangkan $b }
+    # Semua bagian dihentikan bersama, supaya tidak ada yang memanggil bagian yang sedang diganti.
+    $berhenti = $Bagian
+    $mati = $true
+    foreach ($b in $berhenti) { Copy-Item $Halaman "$($b.Folder)\app_offline.htm" -Force }
+    Start-Sleep 10   # beri waktu aplikasi berhenti supaya DLL tidak terkunci
+    foreach ($b in $pasang) {
+        Write-Host "  Menyalin $($b.Nama)..."
+        $dari = "$Unduhan\$($b.Kunci)"
+        # file yang dijaga (appsettings*.json dan isian "jaga") hanya disalin bila belum ada di server
+        Salin $dari $b.Folder (@('/E', '/XF', 'rilis.txt') + $b.Jaga)
+        Salin $dari $b.Folder ($b.Jaga + @('/E', '/XC', '/XN', '/XO'))
+        Set-Content "$($b.Folder)\rilis.txt" $b.Pilih.tag_name -Encoding ASCII
+    }
+    Hidupkan $berhenti
+    $mati = $false; $beres = $true; $kodeAkhir = 0
+
+    Judul '[5/5] Mengecek situs...'
+    $sehat = $true
+    foreach ($b in $berhenti) { if (-not (Menjawab $b)) { $sehat = $false } }
+    if ($sehat) { Judul 'SELESAI. Versi baru sudah terpasang.' 'Green' }
+    else {
+        Judul 'Versi baru sudah terpasang, TETAPI ada situs yang belum menjawab dengan benar.' 'Yellow'
+        Write-Host 'Buka aplikasinya untuk memastikan. Pesan error ada di folder logs situs itu.'
+        Write-Host 'Untuk kembali ke versi sebelumnya, buka file ini lagi dan pilih 2.'
+    }
+    Write-Host 'Buka aplikasi lalu tekan Ctrl+F5.'
+    Write-Host ''
+    if (-not (Tanya-Migration 'SESUDAH')) { Write-Host '  Akan diingatkan lagi pada pemasangan berikutnya.' }
+} catch {
+    Judul "GAGAL. $($_.Exception.Message)" 'Red'
+    if (-not $mati -and -not $beres) { Write-Host 'Versi yang terpasang tidak diubah.' }
+} finally {
+    # juga dijalankan bila Ctrl+C ditekan saat menyalin
+    if ($mati) {
+        Write-Host 'Mengembalikan versi lama...'
+        try {
+            foreach ($b in $pasang) {
+                if (-not (Test-Path "$Cadangan\$($b.Kunci)")) { throw "Cadangan $($b.Nama) tidak ada." }
+                # versi sebelumnya bisa belum punya rilis.txt
+                if (-not (Test-Path "$Cadangan\$($b.Kunci)\rilis.txt")) { Remove-Item "$($b.Folder)\rilis.txt" -Force -ErrorAction SilentlyContinue }
+                Salin "$Cadangan\$($b.Kunci)" $b.Folder @('/E')
+            }
+            Hidupkan $berhenti
+            Write-Host 'Versi lama sudah dikembalikan dan situs dihidupkan.' -ForegroundColor Yellow
+        } catch {
+            Write-Host "SITUS MASIH MATI. $($_.Exception.Message)" -ForegroundColor Red
+            Write-Host 'Coba jalankan file ini sekali lagi. Bila tetap gagal, salin manual:'
+            foreach ($b in $pasang) { Write-Host "  $Cadangan\$($b.Kunci)  ke  $($b.Folder)" }
+            Write-Host 'lalu hapus app_offline.htm di folder ini:'
+            foreach ($b in $berhenti) { Write-Host "  $($b.Folder)" }
+        }
+    }
+}
+exit $kodeAkhir
+</script>
+
+<script type="text/plain" id="relIniTemplate">
+; Pengaturan pasang-rilis.bat
+; Generator : DockSafe DB v{{GEN_VERSION}}
+; Dibuat    : {{GENERATED_AT}}
+;
+; Satu [bagian] = satu situs IIS dengan satu repo.
+;   repo       pemilik/nama-repo di GitHub
+;   situs      nama situs di IIS, atau "Nama Situs/nama-aplikasi"
+;   berkas     nama file zip di rilis
+;   cek        alamat yang dicek setelah dipasang (boleh dihapus)
+;   jaga       file lain yang tidak boleh ditimpa, pisahkan dengan koma
+;   migration  ya = rilisnya juga membawa migrations.zip
+
+[aplikasi]
+nama = {{NAME}}
+{{SECTIONS}}
+</script>
+
+<script type="text/plain" id="relYmlTemplate">
+name: Rilis
+
+# Generator : DockSafe DB v{{GEN_VERSION}}
+# Dibuat    : {{GENERATED_AT}}
+# Simpan di repo {{REPO}} sebagai .github/workflows/rilis.yml
+# Setiap perubahan yang masuk ke branch {{BRANCH}} di-publish dan disimpan di halaman Releases.
+
+on:
+  push:
+    branches: [{{BRANCH}}]
+  pull_request:
+    paths: ['.github/workflows/rilis.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rilis-${{ github.ref }}
+
+env:
+  PROYEK: {{PROYEK}}
+  BERKAS: {{BERKAS}}
+  MIGRATIONS: {{MIGRATIONS}}
+
+jobs:
+  rilis:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: {{DOTNET}}.x
+
+      - name: Publish
+        run: dotnet publish $env:PROYEK -c Release -o hasil
+
+      - name: Zip
+        run: |
+          Compress-Archive -Path hasil/* -DestinationPath $env:BERKAS
+          if ($env:MIGRATIONS) { Compress-Archive -Path "$env:MIGRATIONS/*.sql" -DestinationPath migrations.zip }
+
+      - name: Buat rilis
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/{{BRANCH}}'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'v' + [DateTime]::UtcNow.AddHours(7).ToString('yyyy.MM.dd') + '-${{ github.run_number }}'
+          $isi = (git log -1 --format=%b | Where-Object { $_ } | Select-Object -First 1)
+          if (-not $isi -or (git log -1 --format=%s) -notlike 'Merge pull request*') { $isi = git log -1 --format=%s }
+          Set-Content catatan.txt $isi -Encoding utf8
+          $berkas = @($env:BERKAS); if ($env:MIGRATIONS) { $berkas += 'migrations.zip' }
+          gh release create $tag @berkas --target $env:GITHUB_SHA --title $tag --notes-file catatan.txt
+          if ($LASTEXITCODE) { exit 1 }
+</script>
+
+<script type="text/plain" id="relOfflineTemplate">
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Sedang diperbarui - {{NAME}}</title>
+<noscript><meta http-equiv="refresh" content="20"></noscript>
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#f4f5f7, #0d1117); --text: light-dark(#1d2330, #e4e8ef); --muted: light-dark(#586174, #9aa5b5); --line: light-dark(#d5dae3, #2a3240); }
+* { box-sizing: border-box; }
+html { height: 100%; background: #f4f5f7; background: var(--bg); }
+body { margin: 0; min-height: 100%; display: flex; flex-direction: column; padding: 32px 24px; color: #1d2330; color: var(--text); font: 16px/1.6 "Segoe UI", Roboto, Arial, sans-serif; }
+.brand { font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
+main { width: 100%; max-width: 520px; margin: auto; padding: 40px 0; }
+.bar { height: 4px; margin-bottom: 32px; border-radius: 2px; background: #d5dae3; background: var(--line); overflow: hidden; }
+.bar i { display: block; width: 30%; height: 100%; border-radius: 2px; background: #1f6feb; animation: jalan 1.8s ease-in-out infinite alternate; }
+@keyframes jalan { to { transform: translateX(233%); } }
+@media (prefers-reduced-motion: reduce) { .bar i { width: 100%; animation: none; } }
+h1 { margin: 0 0 12px; font-size: clamp(26px, 6vw, 34px); line-height: 1.2; text-wrap: balance; }
+p { margin: 0 0 24px; color: #586174; color: var(--muted); }
+a { display: inline-block; padding: 10px 18px; border-radius: 8px; background: #1f6feb; color: #fff; font-weight: 600; text-decoration: none; }
+a:focus-visible { outline: 3px solid #1f6feb; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="brand">{{NAME}}</div>
+<main>
+  <div class="bar"><i></i></div>
+  <h1>Aplikasi sedang diperbarui</h1>
+  <p>Biasanya hanya beberapa menit. Biarkan halaman ini terbuka, aplikasi akan muncul sendiri begitu siap dipakai.</p>
+  <a id="coba" href="/">Coba buka sekarang</a>
+</main>
+<{{S}}>
+(function () {
+  var sini = location.pathname + location.search;
+  document.getElementById('coba').href = sini;
+  function cek() {
+    fetch(sini, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
+      if (r.status >= 500) return setTimeout(cek, 10000);
+      location.replace(r.ok ? sini : '/');
+    }).catch(function () { setTimeout(cek, 10000); });
+  }
+  if (location.protocol !== 'file:') setTimeout(cek, 10000);
+})();
+</{{S}}>
+</body>
+</html>
+</script>
+
 <script type="text/plain" id="batTemplate">
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
@@ -2238,7 +2859,49 @@ exit /b 0
     ["Buka ", "Open "],
     [" dari HP atau PC lain.", " from a phone or another PC."],
     ["Aplikasi dibuka lewat HTTP. Untuk domain dan HTTPS, isi bagian Domain.", "The app is served over HTTP. For a domain and HTTPS, fill in the Domain section."],
-    ["Dengan domain, Akses port sebaiknya Hanya PC ini, supaya aplikasi tidak bisa dibuka tanpa lewat domain.", "With a domain, set Port access to This PC only, so the app cannot be reached without going through the domain."]
+    ["Dengan domain, Akses port sebaiknya Hanya PC ini, supaya aplikasi tidak bisa dibuka tanpa lewat domain.", "With a domain, set Port access to This PC only, so the app cannot be reached without going through the domain."],
+    ["Pasang Rilis", "Install Release"],
+    ["Pasang rilis dari GitHub ke IIS", "Install a GitHub release on IIS"],
+    ["Tampil di jendela pemasangan dan di halaman yang dilihat pengunjung saat aplikasi diperbarui.", "Shown in the install window and on the page visitors see while the app is being updated."],
+    ["Jumlah situs", "Number of sites"],
+    ["1 situs", "1 site"],
+    ["2 situs (misalnya API dan web)", "2 sites (for example API and web)"],
+    ["Tiap situs punya repo sendiri. Dua situs dihentikan dan dipasang bersama.", "Each site has its own repo. Two sites are stopped and installed together."],
+    ["Situs pertama", "First site"],
+    ["Situs kedua", "Second site"],
+    ["Repo GitHub", "GitHub repo"],
+    ["pemilik/nama-repo", "owner/repo-name"],
+    ["pemilik/nama-repo-web", "owner/web-repo-name"],
+    ["Boleh juga alamat lengkapnya, misalnya https://github.com/pemilik/nama-repo.", "The full address also works, for example https://github.com/owner/repo-name."],
+    ["File .csproj", ".csproj file"],
+    ["Lokasinya di dalam repo, misalnya src/MyApp/MyApp.csproj.", "Its location in the repo, for example src/MyApp/MyApp.csproj."],
+    ["Nama situs di IIS", "IIS site name"],
+    ["Branch rilis", "Release branch"],
+    ["Sama seperti di IIS Manager. Untuk aplikasi di bawah sebuah situs, tulis Nama Situs/nama-aplikasi.", "Same as in IIS Manager. For an application under a site, write Site Name/application-name."],
+    ["Alamat untuk dicek setelah dipasang", "Address to check after installing"],
+    ["kosongkan jika tidak perlu, misalnya http://localhost:8080/", "leave empty if not needed, for example http://localhost:8080/"],
+    ["File di server yang tidak boleh ditimpa", "Server files that must not be overwritten"],
+    ["appsettings*.json selalu dijaga. Tambahkan nama file lain, pisahkan dengan koma. File yang tidak ada di rilis, misalnya unggahan, tidak pernah dihapus.", "appsettings*.json is always protected. Add other file names, separated by commas. Files that are not in the release, such as uploads, are never deleted."],
+    ["Folder migration .sql di repo", ".sql migration folder in the repo"],
+    ["kosongkan jika tidak perlu, misalnya Migrations", "leave empty if not needed, for example Migrations"],
+    ["Repo GitHub harus berbentuk pemilik/nama-repo.", "The GitHub repo must look like owner/repo-name."],
+    ["Isi lokasi file .csproj di dalam repo, misalnya src/MyApp/MyApp.csproj.", "Enter the location of the .csproj file in the repo, for example src/MyApp/MyApp.csproj."],
+    ["Nama situs di IIS wajib diisi, tanpa tanda kutip ganda (\").", "The IIS site name is required, without double quotes (\")."],
+    ["Nama branch hanya boleh huruf, angka, _ . - dan /.", "A branch name can only contain letters, numbers, _ . - and /."],
+    ["Alamat harus diawali http:// atau https://.", "The address must start with http:// or https://."],
+    ["Isi nama file saja, tanpa folder.", "Enter file names only, without folders."],
+    ["Folder migration hanya boleh huruf, angka, spasi, _ . - dan /.", "The migration folder can only contain letters, numbers, spaces, _ . - and /."],
+    ["Kedua situs harus memakai repo yang berbeda.", "The two sites must use different repos."],
+    ["Simpan ", "Save "],
+    [" di repo ", " in the repo "],
+    [" sebagai .github/workflows/rilis.yml, lalu masukkan ke branch ", " as .github/workflows/rilis.yml, then get it into the branch "],
+    ["Tunggu beberapa menit sampai rilis muncul di halaman Releases repo itu. Sesudahnya rilis dibuat otomatis setiap kali ada perubahan.", "Wait a few minutes until a release appears on the Releases page of that repo. After that, a release is created automatically for every change."],
+    ["Di server, buat satu folder untuk aplikasi ini, di luar folder situs. Simpan pasang-rilis.bat, pasang-rilis.ini, dan app_offline.htm di sana.", "On the server, create one folder for this app, outside the site folder. Save pasang-rilis.bat, pasang-rilis.ini, and app_offline.htm there."],
+    ["Di GitHub buka Settings, Developer settings, Fine-grained tokens. Buat token untuk repo di atas dengan izin Contents: Read-only, dari akun pemilik repo.", "On GitHub, open Settings, Developer settings, Fine-grained tokens. Create a token for the repos above with the Contents: Read-only permission, from the account that owns them."],
+    ["Klik dua kali pasang-rilis.bat, tempel tokennya (cukup sekali), lalu pilih 1.", "Double-click pasang-rilis.bat, paste the token (only once), then choose 1."],
+    ["Untuk memperbarui, buka lagi file yang sama. Pilih 2 untuk kembali ke versi sebelumnya. Database tidak ikut mundur.", "To update, open the same file again. Choose 2 to go back to an earlier version. The database is not rolled back."],
+    ["File migration diunduh ke folder Migrations dan harus dijalankan sendiri. File yang komentarnya memuat \"Jalankan SESUDAH\" ditanyakan setelah pemasangan, lainnya sebelum.", "Migration files are downloaded to the Migrations folder and you run them yourself. Files with \"Run AFTER\" in a comment are asked about after installing, the others before."],
+    ["Situsnya harus sudah ada di IIS, dengan ASP.NET Core Hosting Bundle terpasang. Jika appsettings.json tidak ada di repo, simpan dulu di folder situs. Token disimpan terenkripsi di server.", "The site must already exist in IIS, with the ASP.NET Core Hosting Bundle installed. If appsettings.json is not in the repo, save it in the site folder first. The token is stored encrypted on the server."]
   ];
   // Teks di dalam file hasil generator
   var SCRIPT_EN = [
@@ -2481,9 +3144,125 @@ exit /b 0
     ["Token tidak dikenali. Token Cloudflare Tunnel diawali eyJ.", "Token not recognized. A Cloudflare Tunnel token starts with eyJ."],
     ["Arahkan domain ke IP PC ini di DNS server kantor atau router.", "Point the domain to this PC's IP on the office DNS server or router."],
     ["Arahkan DNS domain ke IP publik, dan teruskan port 80 dan 443 di router ke PC ini.", "Point the domain's DNS to your public IP, and forward ports 80 and 443 on the router to this PC."],
-    ["Sertifikat HTTPS dibuat otomatis setelah keduanya benar, biasanya kurang dari satu menit.", "The HTTPS certificate is created automatically once both are correct, usually within a minute."]
+    ["Sertifikat HTTPS dibuat otomatis setelah keduanya benar, biasanya kurang dari satu menit.", "The HTTPS certificate is created automatically once both are correct, usually within a minute."],
+    ["Mengunduh rilis aplikasi dari GitHub lalu memasangnya di folder situs\nrem  IIS. Tidak perlu source code, git, atau .NET SDK.", "Downloads app releases from GitHub and installs them in the IIS site\nrem  folder. No source code, git, or .NET SDK needed."],
+    ["File ini sama untuk semua aplikasi. Yang berbeda hanya isi\nrem  pasang-rilis.ini. Pakai satu folder untuk tiap aplikasi, berisi:", "This file is the same for every app. Only pasang-rilis.ini differs.\nrem  Use one folder per app, containing:"],
+    ["Migration database TIDAK dijalankan oleh file ini.", "This file does NOT run database migrations."],
+    ["echo Meminta izin administrator...", "echo Asking for administrator permission..."],
+    ["echo Izin administrator ditolak. Tidak ada yang diubah.", "echo Administrator permission denied. Nothing was changed."],
+    ["title Pasang Rilis", "title Install Release"],
+    ["# ----------------------------- Pengaturan -", "# ----------------------------- Settings -"],
+    ["# Tiap [bagian] di pasang-rilis.ini adalah satu situs IIS dengan satu repo.", "# Each [section] in pasang-rilis.ini is one IIS site with one repo."],
+    ["'pasang-rilis.ini tidak ada di folder yang sama dengan file .bat ini.'", "'pasang-rilis.ini is not in the same folder as this .bat file.'"],
+    ["bagian [$kunci] tertulis dua kali.", "section [$kunci] appears twice."],
+    ["pasang-rilis.ini baris ${no} tidak dikenali:", "pasang-rilis.ini line ${no} is not recognized:"],
+    ["pasang-rilis.ini baris ${no}:", "pasang-rilis.ini line ${no}:"],
+    ["harus berada di bawah sebuah [bagian].", "must be under a [section]."],
+    ["'$k' tidak dikenal.", "'$k' is not a known setting."],
+    ["pasang-rilis.ini belum berisi [bagian] apa pun.", "pasang-rilis.ini has no [section] yet."],
+    ["repo harus berbentuk pemilik/nama-repo.", "repo must look like owner/repo-name."],
+    ["situs belum diisi.", "situs (IIS site) is empty."],
+    ["[Y = sudah, T = belum]", "[Y = yes, N = not yet]"],
+    ["# Disimpan terenkripsi, hanya bisa dibuka akun Windows ini di komputer ini.", "# Stored encrypted, readable only by this Windows account on this computer."],
+    ["Token GitHub diperlukan (Fine-grained, Contents: Read-only) untuk repo:", "A GitHub token is needed (Fine-grained, Contents: Read-only) for:"],
+    ["Klik kanan untuk menempel, lalu tekan Enter. Tulisannya tidak akan terlihat jelas, itu normal.", "Right-click to paste, then press Enter. The text is masked, that is normal."],
+    ["Token kosong. Tidak ada yang diubah.", "The token is empty. Nothing was changed."],
+    ["Token yang tersimpan tidak bisa dibuka oleh akun Windows ini.", "This Windows account cannot read the saved token."],
+    ["Token ditolak GitHub: salah atau sudah kedaluwarsa.", "GitHub rejected the token: it is wrong or has expired."],
+    ["Token tidak punya akses ke $($b.Repo). Periksa pilihan repo dan izin Contents: Read-only, lalu hapus token-github.dat untuk memasukkan token baru.", "The token has no access to $($b.Repo). Check the selected repositories and the Contents: Read-only permission, then delete token-github.dat to enter a new token."],
+    ["GitHub tidak bisa dihubungi:", "Could not reach GitHub:"],
+    ["File $nama tidak ada di rilis $($rilis.tag_name).", "File $nama is not in release $($rilis.tag_name)."],
+    ["# GitHub mengalihkan ke alamat lain; token tidak boleh ikut dikirim ke sana.", "# GitHub redirects to another address; the token must not be sent there."],
+    ["Unduhan $nama tidak lengkap. Coba lagi.", "The download of $nama is incomplete. Try again."],
+    ["Unduhan $nama rusak. Coba lagi.", "The download of $nama is corrupted. Try again."],
+    ["# --------------------------- Folder dan file -", "# --------------------------- Folders and files -"],
+    ["IIS tidak ditemukan di komputer ini.", "IIS was not found on this computer."],
+    ["Situs $($b.Situs) tidak ditemukan di IIS.", "Site $($b.Situs) was not found in IIS."],
+    ["'belum dari rilis GitHub'", "'not from a GitHub release yet'"],
+    ["File gagal disalin ke $ke. Kemungkinan DLL masih terkunci.", "Could not copy files to $ke. A DLL may still be locked."],
+    ["# app_offline.htm tertinggal = pemasangan sebelumnya terputus, isinya bisa tercampur.", "# app_offline.htm left behind = the last install was interrupted, files may be mixed."],
+    ["memakai cadangan sebelumnya", "using the previous backup"],
+    ["# alamat situs diarahkan ke server ini sendiri, tidak lewat internet", "# the site address is pointed at this server, not through the internet"],
+    ["# selain 5xx dan tidak menjawab berarti aplikasinya hidup", "# anything except 5xx or no answer means the app is running"],
+    ["menjawab, kode $kode\"; return", "responded, code $kode\"; return"],
+    ["[PERHATIAN] $($b.Nama) belum menjawab dengan benar, kode $kode", "[WARNING] $($b.Nama) is not responding correctly yet, code $kode"],
+    ["# File yang komentarnya memuat \"Jalankan SESUDAH\" atau \"Run AFTER\" ditanyakan setelah pemasangan.", "# Files with \"Run AFTER\" or \"Jalankan SESUDAH\" in a comment are asked about after installing."],
+    ["SEBELUM = 'sebelum pemasangan'; SESUDAH = 'setelah pemasangan'", "SEBELUM = 'before installing'; SESUDAH = 'after installing'"],
+    ["Belum ditandai selesai, harus dijalankan ${kapan}:", "Not marked as done, must be run ${kapan}:"],
+    ["Filenya ada di $FolderSql", "The files are in $FolderSql"],
+    ["Semua migration di atas sudah dijalankan?", "Have all migrations above been run?"],
+    ["Dicatat di migration-selesai.txt, tidak akan ditanyakan lagi.", "Saved in migration-selesai.txt, you will not be asked again."],
+    ["# ================================ Mulai =", "# ================================ Start ="],
+    ["\"  PASANG RILIS  $(", "\"  INSTALL RELEASE  $("],
+    ["app_offline.htm tidak ada di folder yang sama dengan file .bat ini.", "app_offline.htm is not in the same folder as this .bat file."],
+    ["Folder situs $($b.Nama) tidak ada:", "The site folder of $($b.Nama) does not exist:"],
+    ["[PERHATIAN] $($b.Nama) sedang mati: app_offline.htm tertinggal dari pemasangan sebelumnya.", "[WARNING] $($b.Nama) is down: app_offline.htm was left by the last install."],
+    ["[1/5] Mengecek rilis di GitHub...", "[1/5] Checking releases on GitHub..."],
+    ["Belum ada rilis di $($b.Repo).", "No release in $($b.Repo) yet."],
+    ["  terpasang: $($b.Terpasang)", "  installed: $($b.Terpasang)"],
+    ["       terbaru  : $(", "       latest   : $("],
+    ["1 = pasang versi terbaru", "1 = install the latest version"],
+    ["2 = pilih versi lain, misalnya kembali ke versi sebelumnya", "2 = choose another version, for example to go back"],
+    ["0 = keluar", "0 = exit"],
+    ["Read-Host '  Pilihan'", "Read-Host '  Choice'"],
+    ["Sudah memakai versi terbaru. Tidak ada yang dipasang.", "Already on the latest version. Nothing was installed."],
+    ["\"  Versi $($b.Nama)\"", "\"  Versions of $($b.Nama)\""],
+    ["' (terpasang)'", "' (installed)'"],
+    ["Nomor versi $($b.Nama), atau Enter bila tidak diganti", "Version number for $($b.Nama), or Enter to keep it"],
+    ["Nomor $j tidak ada di daftar.", "Number $j is not in the list."],
+    ["Tidak ada yang dipilih. Tidak ada yang diubah.", "Nothing selected. Nothing was changed."],
+    ["'Keluar. Tidak ada yang diubah.'", "'Exit. Nothing was changed.'"],
+    ["[2/5] Mengunduh. Situs masih jalan...", "[2/5] Downloading. The site is still running..."],
+    ["Isi rilis $($b.Nama) tidak lengkap: $($b.dll) tidak ada.", "The release of $($b.Nama) is incomplete: $($b.dll) is missing."],
+    ["appsettings.json $($b.Nama) tidak ada di folder situs maupun di rilis:", "appsettings.json of $($b.Nama) is neither in the site folder nor in the release:"],
+    ["# robocopy melewati file yang ukuran dan waktunya sama, jadi waktunya dibuat baru", "# robocopy skips files with the same size and time, so give them a new time"],
+    ["[3/5] Cek migration database", "[3/5] Checking database migrations"],
+    ["DIBATALKAN. Jalankan migration dulu, lalu buka file ini lagi.", "CANCELED. Run the migrations first, then open this file again."],
+    ["Belum ada yang dipasang.", "Nothing was installed."],
+    ["Tidak ada migration yang tertunda.", "No pending migrations."],
+    ["[4/5] Memasang. JANGAN TUTUP JENDELA INI sampai selesai.", "[4/5] Installing. DO NOT CLOSE THIS WINDOW until it is done."],
+    ["# Semua bagian dihentikan bersama, supaya tidak ada yang memanggil bagian yang sedang diganti.", "# All sites stop together, so none of them calls one that is being replaced."],
+    ["# beri waktu aplikasi berhenti supaya DLL tidak terkunci", "# give the app time to stop so DLLs are not locked"],
+    ["  Menyalin $($b.Nama)...", "  Copying $($b.Nama)..."],
+    ["# file yang dijaga (appsettings*.json dan isian \"jaga\") hanya disalin bila belum ada di server", "# protected files (appsettings*.json and \"jaga\") are copied only if missing on the server"],
+    ["[5/5] Mengecek situs...", "[5/5] Checking the site..."],
+    ["SELESAI. Versi baru sudah terpasang.", "DONE. The new version is installed."],
+    ["Versi baru sudah terpasang, TETAPI ada situs yang belum menjawab dengan benar.", "The new version is installed, BUT a site is not responding correctly yet."],
+    ["Buka aplikasinya untuk memastikan. Pesan error ada di folder logs situs itu.", "Open the app to make sure. Error messages are in the logs folder of that site."],
+    ["Untuk kembali ke versi sebelumnya, buka file ini lagi dan pilih 2.", "To go back to the previous version, open this file again and choose 2."],
+    ["Buka aplikasi lalu tekan Ctrl+F5.", "Open the app and press Ctrl+F5."],
+    ["Akan diingatkan lagi pada pemasangan berikutnya.", "You will be reminded at the next install."],
+    ["\"GAGAL. $($_", "\"FAILED. $($_"],
+    ["Versi yang terpasang tidak diubah.", "The installed version was not changed."],
+    ["# juga dijalankan bila Ctrl+C ditekan saat menyalin", "# also runs when Ctrl+C is pressed while copying"],
+    ["Mengembalikan versi lama...", "Restoring the old version..."],
+    ["Cadangan $($b.Nama) tidak ada.", "There is no backup of $($b.Nama)."],
+    ["# versi sebelumnya bisa belum punya rilis.txt", "# the previous version may not have rilis.txt yet"],
+    ["Versi lama sudah dikembalikan dan situs dihidupkan.", "The old version was restored and the site is running."],
+    ["\"SITUS MASIH MATI. $(", "\"THE SITE IS STILL DOWN. $("],
+    ["Coba jalankan file ini sekali lagi. Bila tetap gagal, salin manual:", "Run this file once more. If it still fails, copy manually:"],
+    ["$Cadangan\\$($b.Kunci)  ke  $($b.Folder)", "$Cadangan\\$($b.Kunci)  to  $($b.Folder)"],
+    ["lalu hapus app_offline.htm di folder ini:", "then delete app_offline.htm in these folders:"],
+    ["; Pengaturan pasang-rilis.bat", "; Settings for pasang-rilis.bat"],
+    ["rem  Dibuat    :", "rem  Created   :"],
+    ["; Dibuat    :", "; Created   :"],
+    ["; Satu [bagian] = satu situs IIS dengan satu repo.", "; One [section] = one IIS site with one repo."],
+    [";   repo       pemilik/nama-repo di GitHub", ";   repo       owner/repo-name on GitHub"],
+    [";   situs      nama situs di IIS, atau \"Nama Situs/nama-aplikasi\"", ";   situs      site name in IIS, or \"Site Name/application-name\""],
+    [";   berkas     nama file zip di rilis", ";   berkas     name of the zip file in the release"],
+    [";   cek        alamat yang dicek setelah dipasang (boleh dihapus)", ";   cek        address to check after installing (optional)"],
+    [";   jaga       file lain yang tidak boleh ditimpa, pisahkan dengan koma", ";   jaga       other files that must not be overwritten, separated by commas"],
+    [";   migration  ya = rilisnya juga membawa migrations.zip", ";   migration  ya = the release also contains migrations.zip"],
+    ["name: Rilis\n", "name: Release\n"],
+    ["# Simpan di repo {{REPO}} sebagai .github/workflows/rilis.yml", "# Save in the repo {{REPO}} as .github/workflows/rilis.yml"],
+    ["# Setiap perubahan yang masuk ke branch {{BRANCH}} di-publish dan disimpan di halaman Releases.", "# Every change to the {{BRANCH}} branch is published and saved on the Releases page."],
+    ["- name: Buat rilis", "- name: Create release"],
+    ["<title>Sedang diperbarui -", "<title>Updating -"],
+    ["<h1>Aplikasi sedang diperbarui</h1>", "<h1>The app is being updated</h1>"],
+    ["Biasanya hanya beberapa menit. Biarkan halaman ini terbuka, aplikasi akan muncul sendiri begitu siap dipakai.", "This usually takes a few minutes. Keep this page open, the app will appear as soon as it is ready."],
+    [">Coba buka sekarang<", ">Try again now<"]
   ];
-  var CHANGELOG_EN = {"1.13.0": "Domains for .NET apps: direct with automatic HTTPS (Caddy), through Cloudflare Tunnel, or on the office network only.", "1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.14.0": "Install Release menu: .NET apps on IIS are installed from GitHub Releases with one .bat file, can go back to an earlier version, and the server does not need the source code.", "1.13.0": "Domains for .NET apps: direct with automatic HTTPS (Caddy), through Cloudflare Tunnel, or on the office network only.", "1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -2513,9 +3292,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.13.0';
-  var GEN_BUILD   = '2026-12-23 17:10';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.14.0';
+  var GEN_BUILD   = '2026-12-25 18:30';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.14.0', '2026-12-25', 'Menu Pasang Rilis: aplikasi .NET di IIS dipasang dari GitHub Releases dengan satu file .bat, bisa kembali ke versi sebelumnya, dan server tidak perlu menyimpan source code.'],
     ['1.13.0', '2026-12-23', 'Domain untuk aplikasi .NET: langsung dengan HTTPS otomatis (Caddy), lewat Cloudflare Tunnel, atau hanya di jaringan kantor.'],
     ['1.12.0', '2026-12-23', 'Mode gelap. Halaman mengikuti pengaturan Windows, dan bisa diganti dengan tombol matahari / bulan di header.'],
     ['1.11.0', '2026-12-23', 'Halaman lebih mudah dipakai dengan keyboard, pembaca layar, layar kecil, dan mode kontras tinggi. Pesan kesalahan menandai kolomnya dan baru muncul setelah kolom diubah atau file di-download. Isi file hasil generator tidak berubah.'],
@@ -2812,7 +3592,7 @@ exit /b 0
   document.querySelectorAll('[data-copy]').forEach(function(b){
     b.addEventListener('click', function(){
       var text = $(b.dataset.copy).textContent;
-      ({viewBackup: validate, viewCreate: cValidate, viewApp: aValidate})[b.closest('.view').id]('all');
+      ({viewBackup: validate, viewCreate: cValidate, viewApp: aValidate, viewRelease: rValidate})[b.closest('.view').id]('all');
       (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
         .then(function(){ toast(T('Disalin')); })
         .catch(function(){
@@ -3480,6 +4260,89 @@ exit /b 0
   $('aDlDomain').addEventListener('click', function(){ if (aValidate('focus')) download(aDomFile(), aBuildDomain()); });
   $('aDlCompose').addEventListener('click', function(){ if (aValidate('focus')) download('docker-compose.yml', aBuildCompose()); });
 
+  // ====================== PASANG RILIS (IIS) ======================
+  var rFields = ['R_NAME','R_COUNT'];
+  ['R_','R2_'].forEach(function(p){ ['REPO','PROJ','VER','SITE','BRANCH','URL','KEEP','MIG'].forEach(function(k){ rFields.push(p + k); }); });
+  function rTwo(){ return cv('R_COUNT') === '2'; }
+  function rParts(){ return rTwo() ? [['R_', 'api', 'API'], ['R2_', 'web', 'Web']] : [['R_', 'app', cv('R_NAME')]]; }
+  function rRepo(p){ return cv(p + 'REPO').replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/\/+$/, '').replace(/\.git$/i, ''); }
+  function rPath(id){ return cv(id).replace(/\\/g, '/').replace(/^(\.?\/)+|\/+$/g, ''); }
+  function rKeep(p){ return cv(p + 'KEEP').split(',').map(function(x){ return x.trim(); }).filter(Boolean).join(', '); }
+  function rHtml(x){ return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function rYaml(x){ return "'" + x.replace(/'/g, "''") + "'"; }
+  function rVals(o){ return Object.assign({GEN_VERSION: GEN_VERSION, GENERATED_AT: nowStamp()}, o); }
+
+  function rBuildBat(){ return aFill('relBatTemplate', rVals({})); }
+  function rBuildIni(){
+    var s = rParts().map(function(b){
+      var p = b[0], L = ['', '[' + b[1] + ']', 'nama = ' + b[2], 'repo = ' + rRepo(p), 'situs = ' + cv(p + 'SITE'), 'berkas = ' + b[1] + '.zip'];
+      if (cv(p + 'URL')) L.push('cek = ' + cv(p + 'URL'));
+      if (rKeep(p)) L.push('jaga = ' + rKeep(p));
+      if (rPath(p + 'MIG')) L.push('migration = ya');
+      return L.join('\n') + '\n';
+    }).join('');
+    return aFill('relIniTemplate', rVals({NAME: cv('R_NAME'), SECTIONS: s}));
+  }
+  function rBuildYml(i){
+    var b = rParts()[i]; if (!b) return '';
+    var p = b[0];
+    return aFill('relYmlTemplate', rVals({REPO: rRepo(p) || 'GitHub', BRANCH: cv(p + 'BRANCH'), PROYEK: rYaml(rPath(p + 'PROJ')),
+      BERKAS: b[1] + '.zip', MIGRATIONS: rYaml(rPath(p + 'MIG')), DOTNET: cv(p + 'VER')}));
+  }
+  function rBuildOffline(){ return aFill('relOfflineTemplate', {S: 'script', LANG: LANG, NAME: rHtml(cv('R_NAME'))}); }
+  // GitHub hanya membaca nama rilis.yml; awalan api- / web- untuk membedakan dua file di folder Downloads
+  function rYmlName(i){ return (rTwo() ? rParts()[i][1] + '-' : '') + 'rilis.yml'; }
+
+  function rValidate(mode){
+    var errs = [];
+    if (!cv('R_NAME')) errs.push(['R_NAME', labelOf('R_NAME') + T(' wajib diisi.')]);
+    rParts().forEach(function(b){
+      var p = b[0];
+      if (!/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(rRepo(p))) errs.push([p + 'REPO', T('Repo GitHub harus berbentuk pemilik/nama-repo.')]);
+      if (!/^[^"'<>|?*:{}$#]+\.csproj$/i.test(rPath(p + 'PROJ'))) errs.push([p + 'PROJ', T('Isi lokasi file .csproj di dalam repo, misalnya src/MyApp/MyApp.csproj.')]);
+      if (!cv(p + 'SITE') || /["$`]/.test(cv(p + 'SITE'))) errs.push([p + 'SITE', T('Nama situs di IIS wajib diisi, tanpa tanda kutip ganda (").')]);
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9_.\/-]*$/.test(cv(p + 'BRANCH'))) errs.push([p + 'BRANCH', T('Nama branch hanya boleh huruf, angka, _ . - dan /.')]);
+      if (cv(p + 'URL') && !/^https?:\/\/[a-zA-Z0-9.-]+(:\d+)?(\/[^\s"]*)?$/.test(cv(p + 'URL'))) errs.push([p + 'URL', T('Alamat harus diawali http:// atau https://.')]);
+      if (/["<>|:\\\/]/.test(cv(p + 'KEEP'))) errs.push([p + 'KEEP', T('Isi nama file saja, tanpa folder.')]);
+      if (rPath(p + 'MIG') && !/^[a-zA-Z0-9_.\/ -]+$/.test(rPath(p + 'MIG'))) errs.push([p + 'MIG', T('Folder migration hanya boleh huruf, angka, spasi, _ . - dan /.')]);
+    });
+    if (rTwo() && rRepo('R_') && rRepo('R_').toLowerCase() === rRepo('R2_').toLowerCase()) errs.push(['R2_REPO', T('Kedua situs harus memakai repo yang berbeda.')]);
+    return report('rWarn', errs, mode);
+  }
+
+  function rRender(){
+    var two = rTwo(), parts = rParts(), mig = parts.some(function(b){ return rPath(b[0] + 'MIG'); });
+    ['rTwoBox','rDlYml2','tab_rpYml2'].forEach(function(id){ $(id).style.display = two ? '' : 'none'; });
+    if (!two && $('rpYml2').classList.contains('on')) $('rTabs').children[0].click();
+    $('rOutBat').textContent = rBuildBat();
+    $('rOutIni').textContent = rBuildIni();
+    [['Yml', 0], ['Yml2', 1]].forEach(function(x){
+      if (x[1] && !two){ $('rOutYml2').textContent = ''; return; }
+      $('rOut' + x[0]).textContent = rBuildYml(x[1]);
+      $('tab_rp' + x[0]).textContent = rYmlName(x[1]);
+      $('rDl' + x[0]).textContent = 'Download ' + rYmlName(x[1]);
+    });
+    var steps = parts.map(function(b, i){
+      return T('Simpan ') + rYmlName(i) + T(' di repo ') + (rRepo(b[0]) || 'GitHub') + T(' sebagai .github/workflows/rilis.yml, lalu masukkan ke branch ') + cv(b[0] + 'BRANCH') + '.';
+    }).concat([
+      T('Tunggu beberapa menit sampai rilis muncul di halaman Releases repo itu. Sesudahnya rilis dibuat otomatis setiap kali ada perubahan.'),
+      T('Di server, buat satu folder untuk aplikasi ini, di luar folder situs. Simpan pasang-rilis.bat, pasang-rilis.ini, dan app_offline.htm di sana.'),
+      T('Di GitHub buka Settings, Developer settings, Fine-grained tokens. Buat token untuk repo di atas dengan izin Contents: Read-only, dari akun pemilik repo.'),
+      T('Klik dua kali pasang-rilis.bat, tempel tokennya (cukup sekali), lalu pilih 1.'),
+      T('Untuk memperbarui, buka lagi file yang sama. Pilih 2 untuk kembali ke versi sebelumnya. Database tidak ikut mundur.')
+    ]);
+    if (mig) steps.push(T('File migration diunduh ke folder Migrations dan harus dijalankan sendiri. File yang komentarnya memuat "Jalankan SESUDAH" ditanyakan setelah pemasangan, lainnya sebelum.'));
+    $('rGuide').replaceChildren.apply($('rGuide'), steps.map(function(x){ var li = document.createElement('li'); li.textContent = x; return li; }));
+    $('rNotes').textContent = T('Situsnya harus sudah ada di IIS, dengan ASP.NET Core Hosting Bundle terpasang. Jika appsettings.json tidak ada di repo, simpan dulu di folder situs. Token disimpan terenkripsi di server.');
+    rValidate();
+  }
+  rFields.forEach(function(id){ $(id).addEventListener('input', rRender); $(id).addEventListener('change', rRender); });
+  $('rDlBat').addEventListener('click', function(){ if (rValidate('focus')) download('pasang-rilis.bat', rBuildBat()); });
+  $('rDlIni').addEventListener('click', function(){ if (rValidate('focus')) download('pasang-rilis.ini', rBuildIni()); });
+  $('rDlOff').addEventListener('click', function(){ if (rValidate('focus')) download('app_offline.htm', rBuildOffline()); });
+  $('rDlYml').addEventListener('click', function(){ if (rValidate('focus')) download(rYmlName(0), rBuildYml(0)); });
+  $('rDlYml2').addEventListener('click', function(){ if (rValidate('focus')) download(rYmlName(1), rBuildYml(1)); });
+
   // ===================== MODE GELAP =====================
   // tanpa pilihan tersimpan, halaman mengikuti pengaturan Windows
   var themeMeta = document.querySelector('meta[name="color-scheme"]');
@@ -3507,6 +4370,7 @@ exit /b 0
     cRender();
     render();
     aRender();
+    rRender();
     syncPassIcons();
     document.querySelectorAll('#langSwitch button').forEach(function(b){
       b.setAttribute('aria-pressed', b.dataset.lang === LANG);
