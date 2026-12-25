@@ -222,8 +222,8 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
       </div>
 
       <label for="DB_NAMES">Daftar database</label>
-      <input id="DB_NAMES" aria-describedby="h_DB_NAMES" value="express_db" placeholder="db1 db2 db3">
-      <div class="hint" id="h_DB_NAMES">Pisahkan dengan spasi. Kosongkan = backup semua database.</div>
+      <input id="DB_NAMES" aria-describedby="h_DB_NAMES" value="express_db" placeholder="db1,db2,db3">
+      <div class="hint" id="h_DB_NAMES">Pisahkan dengan koma. Kosongkan = backup semua database.</div>
 
       <div class="mssql-only">
         <label for="MSSQL_COMPRESSION">Kompresi backup</label>
@@ -245,8 +245,8 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
     <fieldset class="b-docker">
       <legend>Volume (opsional)</legend>
       <label for="VOLUMES">Docker volume</label>
-      <input id="VOLUMES" aria-describedby="h_VOLUMES" placeholder="pgdata uploads">
-      <div class="hint" id="h_VOLUMES">Di-backup sebagai .tar.gz. Kosongkan jika tidak perlu.</div>
+      <input id="VOLUMES" aria-describedby="h_VOLUMES" placeholder="pgdata,uploads">
+      <div class="hint" id="h_VOLUMES">Di-backup sebagai .tar.gz. Pisahkan dengan koma. Kosongkan jika tidak perlu.</div>
     </fieldset>
 
     <fieldset>
@@ -550,7 +550,7 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
       <div id="aDomBox">
         <label for="A_DOMAIN">Nama domain</label>
         <input id="A_DOMAIN" required aria-describedby="h_A_DOMAIN" autocapitalize="off" placeholder="app.contoh.com">
-        <div class="hint" id="h_A_DOMAIN">Tanpa https://. Jika lebih dari satu, pisahkan dengan spasi, misalnya contoh.com www.contoh.com.</div>
+        <div class="hint" id="h_A_DOMAIN">Tanpa https://. Jika lebih dari satu, pisahkan dengan koma, misalnya contoh.com,www.contoh.com.</div>
       </div>
     </fieldset>
 
@@ -2163,7 +2163,7 @@ REM Password TIDAK disimpan di sini, tetapi di file .env dengan nama yang sama
 REM di folder yang sama. Isinya satu baris: DB_PASS=password
 set "ENV_FILE=%~dpn0.env"
 
-REM Daftar database, pisahkan dengan spasi.
+REM Daftar database, pisahkan dengan koma, misalnya db1,db2
 REM Kosongkan untuk backup SEMUA database, satu file per database.
 set "DB_NAMES={{DB_NAMES}}"
 
@@ -2756,7 +2756,7 @@ REM Password TIDAK disimpan di sini, tetapi di file .env dengan nama yang sama
 REM di folder yang sama. Isinya satu baris: DB_PASS=password
 set "ENV_FILE=%~dpn0.env"
 
-REM Daftar database, pisahkan dengan spasi.
+REM Daftar database, pisahkan dengan koma, misalnya db1,db2
 REM Kosongkan untuk backup SEMUA database:
 REM   postgres : satu file .sql via pg_dumpall
 REM   mssql    : satu file .bak per database user
@@ -2767,7 +2767,7 @@ set "MSSQL_COMPRESSION={{MSSQL_COMPRESSION}}"
 REM Khusus SQL Server: lokasi sqlcmd di container, kosong = deteksi otomatis
 set "MSSQL_SQLCMD={{MSSQL_SQLCMD}}"
 
-REM Docker volume yang ikut di-backup, pisahkan spasi. Kosong = tidak ada.
+REM Docker volume yang ikut di-backup, pisahkan dengan koma. Kosong = tidak ada.
 set "VOLUMES={{VOLUMES}}"
 
 REM Folder tujuan backup
@@ -3355,7 +3355,8 @@ exit /b 0
     ["Pasang PostgreSQL Command Line Tools dari postgresql.org, versinya sama atau lebih baru dari server. Lewati jika PostgreSQL sudah terpasang di PC ini.", "Install the PostgreSQL Command Line Tools from postgresql.org, the same version as the server or newer. Skip this if PostgreSQL is already installed on this PC."],
     ["SQL Server harus terpasang di PC ini. Isi localhost atau localhost\\NAMA_INSTANCE.", "SQL Server must be installed on this PC. Enter localhost or localhost\\INSTANCE_NAME."],
     ["User hanya boleh huruf, angka, _ . @ dan -", "User names can only use letters, digits, _ . @ and -"],
-    ["Nama database hanya boleh huruf, angka, _ . dan -", "Database names can only use letters, digits, _ . and -"],
+    ["Nama database hanya boleh huruf, angka, _ . dan -. Pisahkan dengan koma, misalnya db1,db2.", "Database names can only use letters, digits, _ . and -. Separate them with commas, for example db1,db2."],
+    ["Nama volume hanya boleh huruf, angka, _ . dan -. Pisahkan dengan koma, misalnya pgdata,uploads.", "Volume names can only use letters, digits, _ . and -. Separate them with commas, for example pgdata,uploads."],
     ["Folder harus path lengkap di disk PC ini, misalnya D:\\Backup\\Database.", "The folder must be a full path on a disk in this PC, for example D:\\Backup\\Database."],
     ["Lihat riwayat versi", "Show version history"],
     ["Buat, backup, dan restore database \u00b7 dengan atau tanpa Docker \u00b7 PostgreSQL / SQL Server \u00b7 isi form, download file .bat dan .env (password), jalankan", "Create, back up, and restore databases \u00b7 with or without Docker \u00b7 PostgreSQL / SQL Server \u00b7 fill in the form, download the .bat and .env (password) files, then run"],
@@ -3365,7 +3366,7 @@ exit /b 0
     ["Nama container", "Container name"],
     ["Cek dengan", "Check with"],
     ["Daftar database", "Databases"],
-    ["Pisahkan dengan spasi. Kosongkan = backup semua database.", "Separate with spaces. Leave empty to back up all databases."],
+    ["Pisahkan dengan koma. Kosongkan = backup semua database.", "Separate with commas. Leave empty to back up all databases."],
     ["Kompresi backup", "Backup compression"],
     ["Tidak (wajib untuk SQL Server Express)", "No (required for SQL Server Express)"],
     ["Ya (Standard / Enterprise)", "Yes (Standard / Enterprise)"],
@@ -3373,7 +3374,7 @@ exit /b 0
     ["kosongkan = deteksi otomatis", "empty = detect automatically"],
     ["Volume (opsional)", "Volumes (optional)"],
     ["Docker volume", "Docker volumes"],
-    ["Di-backup sebagai .tar.gz. Kosongkan jika tidak perlu.", "Backed up as .tar.gz. Leave empty if not needed."],
+    ["Di-backup sebagai .tar.gz. Pisahkan dengan koma. Kosongkan jika tidak perlu.", "Backed up as .tar.gz. Separate with commas. Leave empty if not needed."],
     ["Penyimpanan & jadwal", "Storage & schedule"],
     ["Folder tujuan backup", "Backup folder"],
     ["Simpan (hari)", "Keep for (days)"],
@@ -3546,12 +3547,12 @@ exit /b 0
     ["Jaringan kantor saja (HTTP)", "Office network only (HTTP)"],
     ["Nama domain", "Domain name"],
     ["app.contoh.com", "app.example.com"],
-    ["Tanpa https://. Jika lebih dari satu, pisahkan dengan spasi, misalnya contoh.com www.contoh.com.", "Without https://. Separate several domains with spaces, for example example.com www.example.com."],
+    ["Tanpa https://. Jika lebih dari satu, pisahkan dengan koma, misalnya contoh.com,www.contoh.com.", "Without https://. Separate several domains with commas, for example example.com,www.example.com."],
     ["Aplikasi hanya dibuka lewat localhost atau IP.", "The app is only opened through localhost or an IP address."],
     ["Butuh IP publik, serta port 80 dan 443 yang diteruskan router ke PC ini. HTTPS diurus Caddy.", "Needs a public IP and ports 80 and 443 forwarded by the router to this PC. Caddy takes care of HTTPS."],
     ["Tidak perlu IP publik atau mengatur router. Domain harus dikelola di Cloudflare.", "No public IP or router setup needed. The domain must be managed in Cloudflare."],
     ["Hanya bisa dibuka di jaringan yang sama. Isi halaman tidak dienkripsi karena memakai HTTP.", "Only opens on the same network. Traffic is not encrypted because it uses HTTP."],
-    ["Nama domain tidak valid. Contoh yang benar: app.contoh.com", "The domain name is not valid. A correct example: app.example.com"],
+    ["Nama domain tidak valid. Contoh yang benar: app.contoh.com, atau contoh.com,www.contoh.com jika lebih dari satu.", "The domain name is not valid. A correct example: app.example.com, or example.com,www.example.com for several."],
     ["Memasang domain", "Setting up the domain"],
     ["Di pengaturan DNS tempat domain dibeli, buat record A untuk ", "In the DNS settings where you bought the domain, create an A record for "],
     [" ke IP publik internetmu.", " pointing to your public internet IP."],
@@ -3683,13 +3684,13 @@ exit /b 0
     ["REM User database", "REM Database user"],
     ["Password TIDAK disimpan di sini, tetapi di file .env dengan nama yang sama", "The password is NOT stored here, but in an .env file with the same name"],
     ["di folder yang sama. Isinya satu baris: DB_PASS=password", "in the same folder. It holds one line: DB_PASS=password"],
-    ["Daftar database, pisahkan dengan spasi.", "Databases, separated by spaces."],
+    ["Daftar database, pisahkan dengan koma, misalnya db1,db2", "Databases, separated by commas, for example db1,db2"],
     ["Kosongkan untuk backup SEMUA database:", "Leave empty to back up ALL databases:"],
     ["postgres : satu file .sql via pg_dumpall", "postgres : one .sql file via pg_dumpall"],
     ["mssql    : satu file .bak per database user", "mssql    : one .bak file per user database"],
     ["Khusus SQL Server: kompresi 1 = ya, 0 = tidak (Express wajib 0)", "SQL Server only: compression 1 = yes, 0 = no (Express must use 0)"],
     ["Khusus SQL Server: lokasi sqlcmd di container, kosong = deteksi otomatis", "SQL Server only: sqlcmd path in the container, empty = detect automatically"],
-    ["Docker volume yang ikut di-backup, pisahkan spasi. Kosong = tidak ada.", "Docker volumes to back up, separated by spaces. Empty = none."],
+    ["Docker volume yang ikut di-backup, pisahkan dengan koma. Kosong = tidak ada.", "Docker volumes to back up, separated by commas. Empty = none."],
     ["REM Folder tujuan backup", "REM Backup folder"],
     ["Simpan backup berapa hari, yang lebih lama dihapus", "Days to keep backups, older ones are deleted"],
     ["Jadwal Task Scheduler (format HH:mm). Beberapa jam dipisahkan koma, misalnya 02:00,12:00", "Task Scheduler times (HH:mm format). Separate several times with commas, for example 02:00,12:00"],
@@ -4038,7 +4039,7 @@ exit /b 0
     ["Biasanya hanya beberapa menit. Biarkan halaman ini terbuka, aplikasi akan muncul sendiri begitu siap dipakai.", "This usually takes a few minutes. Keep this page open, the app will appear as soon as it is ready."],
     [">Coba buka sekarang<", ">Try again now<"]
   ];
-  var CHANGELOG_EN = {"1.17.1": "Several backup times are separated with commas, for example 02:00,12:00,18:00.", "1.17.0": "Backups can be scheduled several times a day, with or without Docker. Download the .bat file again, then run install once more.", "1.16.0": "Scheduled backup without Docker: PostgreSQL on Windows, another server, or the cloud, and SQL Server on this PC. The schedule runs even when nobody is signed in to Windows.", "1.15.0": "Install Release is safer for a database that already has data: migration files that have already been run can be marked as done. Separate migration folders for each site, appsettings is not part of the release, and clearer error messages. Download pasang-rilis.bat and rilis.yml again.", "1.14.0": "Install Release menu: .NET apps on IIS are installed from GitHub Releases with one .bat file, can go back to an earlier version, and the server does not need the source code.", "1.13.0": "Domains for .NET apps: direct with automatic HTTPS (Caddy), through Cloudflare Tunnel, or on the office network only.", "1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.17.2": "All lists are separated with commas: databases, Docker volumes, domains, and backup times. Files that are already installed keep working.", "1.17.1": "Several backup times are separated with commas, for example 02:00,12:00,18:00.", "1.17.0": "Backups can be scheduled several times a day, with or without Docker. Download the .bat file again, then run install once more.", "1.16.0": "Scheduled backup without Docker: PostgreSQL on Windows, another server, or the cloud, and SQL Server on this PC. The schedule runs even when nobody is signed in to Windows.", "1.15.0": "Install Release is safer for a database that already has data: migration files that have already been run can be marked as done. Separate migration folders for each site, appsettings is not part of the release, and clearer error messages. Download pasang-rilis.bat and rilis.yml again.", "1.14.0": "Install Release menu: .NET apps on IIS are installed from GitHub Releases with one .bat file, can go back to an earlier version, and the server does not need the source code.", "1.13.0": "Domains for .NET apps: direct with automatic HTTPS (Caddy), through Cloudflare Tunnel, or on the office network only.", "1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -4068,9 +4069,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.17.1';
-  var GEN_BUILD   = '2026-12-25 21:55';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.17.2';
+  var GEN_BUILD   = '2026-12-25 22:00';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.17.2', '2026-12-25', 'Semua daftar dipisahkan dengan koma: database, Docker volume, domain, dan jam backup. File yang sudah terpasang tetap jalan.'],
     ['1.17.1', '2026-12-25', 'Beberapa jam backup dipisahkan dengan koma, misalnya 02:00,12:00,18:00.'],
     ['1.17.0', '2026-12-25', 'Backup bisa dijadwalkan beberapa kali sehari, dengan atau tanpa Docker. Download ulang file .bat, lalu jalankan install sekali lagi.'],
     ['1.16.0', '2026-12-25', 'Backup terjadwal tanpa Docker: PostgreSQL di Windows, server lain, atau cloud, dan SQL Server di PC ini. Jadwal tetap jalan walau tidak ada yang login ke Windows.'],
@@ -4178,6 +4180,8 @@ exit /b 0
   function labelOf(id){ return document.querySelector('label[for="' + id + '"]').textContent; }
 
   function v(id){ return ($(id).value || '').trim(); }
+  // isian berupa daftar: dipisahkan koma, spasi di sekitar koma dibuang
+  function listOf(id){ return v(id).split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
 
   function batEsc(x){
     // di dalam file .bat, tanda % harus ditulis %%
@@ -4203,7 +4207,7 @@ exit /b 0
 
   // jam jalan: 2:00, 02.00, dan spasi di sekitar koma dirapikan, lalu diurutkan tanpa jam kembar
   function taskTimes(){
-    return v('TASK_TIME').split(',').map(function(x){ return x.trim(); }).filter(Boolean).map(function(x){ return x.replace('.', ':').replace(/^(\d):/, '0$1:'); })
+    return listOf('TASK_TIME').map(function(x){ return x.replace('.', ':').replace(/^(\d):/, '0$1:'); })
       .sort().filter(function(x, i, a){ return x !== a[i - 1]; });
   }
 
@@ -4220,10 +4224,10 @@ exit /b 0
       DB_TYPE: dbType,
       CONTAINER: v('CONTAINER'),
       DB_USER: v('DB_USER'),
-      DB_NAMES: v('DB_NAMES').replace(/\s+/g,' '),
+      DB_NAMES: listOf('DB_NAMES').join(','),
       MSSQL_COMPRESSION: v('MSSQL_COMPRESSION'),
       MSSQL_SQLCMD: v('MSSQL_SQLCMD'),
-      VOLUMES: v('VOLUMES').replace(/\s+/g,' '),
+      VOLUMES: listOf('VOLUMES').join(','),
       BACKUP_DIR: v('BACKUP_DIR').replace(/[\\\/]+$/,''),
       RETENTION_DAYS: v('RETENTION_DAYS'),
       TASK_NAME: v('TASK_NAME'),
@@ -4238,9 +4242,9 @@ exit /b 0
 
   function buildRestore(){
     var win = bMode === 'windows', f = fileName(), c = win ? wName() : v('CONTAINER') || 'container';
-    var db = v('DB_NAMES').split(/\s+/).filter(Boolean)[0] || 'NamaDB';
+    var db = listOf('DB_NAMES')[0] || 'NamaDB';
     var ts = '20261106_020000';
-    var vol = v('VOLUMES').split(/\s+/).filter(Boolean)[0] || 'nama_volume';
+    var vol = listOf('VOLUMES')[0] || 'nama_volume';
     var L = [];
     L.push('REM ============================================================');
     L.push('REM  Restore dijalankan MANUAL dari CMD (bukan dari Task Scheduler).');
@@ -4295,13 +4299,15 @@ exit /b 0
       } else if (/"/.test(v(k)) && k !== 'DB_USER') errs.push([k, labelOf(k) + ': ' + T('Isian tidak boleh mengandung tanda kutip ganda (").')]);
     });
     if (v('TASK_TIME') && !(taskTimes().length && taskTimes().every(function(x){ return /^([01]\d|2[0-3]):[0-5]\d$/.test(x); }))) errs.push(['TASK_TIME', T('Jam harus berformat 24 jam, misalnya 02:00, dan dipisahkan koma jika lebih dari satu, misalnya 02:00,12:00,18:00.')]);
+    function names(id){ return listOf(id).every(function(x){ return /^[a-zA-Z0-9_.-]+$/.test(x); }); }
+    if (!names('DB_NAMES')) errs.push(['DB_NAMES', T('Nama database hanya boleh huruf, angka, _ . dan -. Pisahkan dengan koma, misalnya db1,db2.')]);
+    if (!win && !names('VOLUMES')) errs.push(['VOLUMES', T('Nama volume hanya boleh huruf, angka, _ . dan -. Pisahkan dengan koma, misalnya pgdata,uploads.')]);
     if (win){
       var host = v('W_HOST'), path = /^[a-zA-Z]:\\[^"<>|?*:%&^!]+$/;
       if (host && dbType === 'mssql' && !/^(localhost|127\.0\.0\.1|\.)(\\[a-zA-Z0-9_$]+|,\d+)?$/i.test(host)) errs.push(['W_HOST', T('SQL Server harus terpasang di PC ini. Isi localhost atau localhost\\NAMA_INSTANCE.')]);
       if (host && dbType !== 'mssql' && !/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(host)) errs.push(['W_HOST', T('Alamat server wajib diisi, tanpa port.')]);
       if (dbType !== 'mssql' && !(+v('W_PORT') >= 1 && +v('W_PORT') <= 65535)) errs.push(['W_PORT', T('Port harus 1 sampai 65535.')]);
       if (v('DB_USER') && !/^[a-zA-Z0-9_.@-]+$/.test(v('DB_USER'))) errs.push(['DB_USER', T('User hanya boleh huruf, angka, _ . @ dan -')]);
-      if (!/^[a-zA-Z0-9_. -]*$/.test(v('DB_NAMES'))) errs.push(['DB_NAMES', T('Nama database hanya boleh huruf, angka, _ . dan -')]);
       if (v('BACKUP_DIR') && !path.test(v('BACKUP_DIR'))) errs.push(['BACKUP_DIR', T('Folder harus path lengkap di disk PC ini, misalnya D:\\Backup\\Database.')]);
       if (v('W_TOOLS') && !path.test(v('W_TOOLS'))) errs.push(['W_TOOLS', T('Folder harus path lengkap di disk PC ini, misalnya D:\\Backup\\Database.')]);
     }
@@ -4961,7 +4967,7 @@ exit /b 0
   // ---------- Domain ----------
   function aDom(){ return cv('A_DOM'); }
   function aDomains(){
-    return cv('A_DOMAIN').toLowerCase().split(/[\s,]+/).map(function(d){ return d.replace(/^https?:\/\//, '').replace(/\/.*$/, ''); }).filter(Boolean);
+    return listOf('A_DOMAIN').map(function(d){ return d.toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); }).filter(Boolean);
   }
   function aDomFile(){ return 'domain-' + (cv('A_NAME') || 'dotnet') + '.bat'; }
   function aDomUrl(){ return (aDom() === 'lan' ? 'http://' : 'https://') + (aDomains()[0] || ''); }
@@ -4969,7 +4975,7 @@ exit /b 0
     var docker = aMode === 'docker', tunnel = aDom() === 'tunnel', d = aDomains();
     var vals = {
       GEN_VERSION: GEN_VERSION, GENERATED_AT: nowStamp(), FILE: aDomFile(), NAME: cv('A_NAME'), PORT: cv('A_PORT'),
-      DOMAINS: d.join(' '), FIRST_DOMAIN: d[0] || '', FIRST_URL: aDomUrl(),
+      DOMAINS: d.join(', '), FIRST_DOMAIN: d[0] || '', FIRST_URL: aDomUrl(),
       SITES: d.map(function(x){ return aDom() === 'lan' ? 'http://' + x : x; }).join(', '),
       SERVICE_URL: docker ? 'http://' + cv('A_NAME') + ':8080' : 'http://localhost:' + cv('A_PORT'),
       NEXT: trScript(aDom() === 'lan' ? 'echo  Arahkan domain ke IP PC ini di DNS server kantor atau router.'
@@ -5019,7 +5025,7 @@ exit /b 0
       if (!/^[a-zA-Z0-9_]+$/.test(cv('A_CS'))) errs.push(['A_CS', T('Nama connection string hanya boleh huruf, angka, dan _.')]);
     }
     if (aDom() !== 'none' && (!aDomains().length || !aDomains().every(function(d){ return /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])$/.test(d); })))
-      errs.push(['A_DOMAIN', T('Nama domain tidak valid. Contoh yang benar: app.contoh.com')]);
+      errs.push(['A_DOMAIN', T('Nama domain tidak valid. Contoh yang benar: app.contoh.com, atau contoh.com,www.contoh.com jika lebih dari satu.')]);
     return report('aWarn', errs, mode);
   }
 
