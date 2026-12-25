@@ -1,6 +1,6 @@
 # DockSafe DB
 
-Generator satu halaman untuk membuat, mem-backup, dan me-restore database PostgreSQL dan SQL Server di Docker pada Windows.
+Generator satu halaman untuk membuat, mem-backup, dan me-restore database PostgreSQL dan SQL Server pada Windows, dengan atau tanpa Docker.
 
 ## Fitur
 
@@ -11,12 +11,14 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
 - Memasang domain untuk aplikasi .NET, dengan HTTPS otomatis (Caddy) atau Cloudflare Tunnel
 - Memasang rilis aplikasi .NET dari GitHub Releases ke IIS, tanpa source code di server
 - Backup database dan Docker volume, dengan jadwal Task Scheduler
+- Backup terjadwal tanpa Docker: PostgreSQL di Windows, server lain, atau cloud, dan SQL Server di PC yang sama
 - Restore dengan konfirmasi dan backup pengaman otomatis
 - Backup lama hanya dihapus jika backup baru berhasil
 
 ## Kebutuhan
 
 - Windows dengan Docker Desktop
+- Khusus backup tanpa Docker: PostgreSQL Command Line Tools (versi sama atau lebih baru dari server) atau `sqlcmd`, tanpa Docker
 - Khusus menu Pasang Rilis: IIS dengan ASP.NET Core Hosting Bundle, tanpa Docker
 - Khusus aplikasi .NET tanpa Docker: ASP.NET Core Runtime x64 sesuai versi aplikasi
 - Browser untuk membuka `docksafe-db.html`
@@ -31,6 +33,8 @@ Generator satu halaman untuk membuat, mem-backup, dan me-restore database Postgr
    ```bat
    docksafe-backup.bat install
    ```
+
+Untuk database yang tidak di Docker, pilih **Tanpa Docker** di bagian Lokasi database. Hasilnya `docksafe-backup-windows.bat` dan `docksafe-backup-windows.env`, dengan cara pakai yang sama. Jadwalnya jalan sebagai SYSTEM, jadi tetap jalan walau tidak ada yang login ke Windows.
 
 Panduan restore ada di [docksafe-readme-restore.txt](docksafe-readme-restore.txt).
 
