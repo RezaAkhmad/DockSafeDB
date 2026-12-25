@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DockSafe DB</title>
-<meta name="description" content="Generator file .bat dan docker-compose.yml untuk membuat, mem-backup, dan me-restore database PostgreSQL dan SQL Server di Docker pada Windows.">
+<meta name="description" content="Generator file .bat dan docker-compose.yml untuk membuat, mem-backup, dan me-restore database PostgreSQL dan SQL Server pada Windows, dengan atau tanpa Docker.">
 <meta name="color-scheme" content="light dark">
 <script>
 // dijalankan sebelum halaman digambar, supaya tidak berkedip putih
@@ -89,6 +89,9 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
   .c-mssql-only{display:none}
   body.c-is-mssql .c-mssql-only{display:block}
   body.a-is-windows .a-docker{display:none}
+  .b-windows,body.b-is-windows .b-docker{display:none}
+  body.b-is-windows .b-windows{display:revert}
+  body.is-mssql .pg-only{display:none}
   .mem{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px}
   .pw{position:relative}
   .pw input{padding-right:38px}
@@ -151,7 +154,7 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
 <header>
   <div>
   <div class="title"><h1 id="pageTitle" tabindex="-1">DockSafe DB</h1><button class="ver" id="verBadge" type="button" title="Lihat riwayat versi"><b id="verNum"></b><span id="verBuild"></span></button></div>
-  <p>Buat, backup, dan restore database Docker &middot; PostgreSQL / SQL Server &middot; isi form, download file .bat dan .env (password), jalankan <code style="background:#1f2937;color:#e5e7eb">install</code></p>
+  <p>Buat, backup, dan restore database &middot; dengan atau tanpa Docker &middot; PostgreSQL / SQL Server &middot; isi form, download file .bat dan .env (password), jalankan <code style="background:#1f2937;color:#e5e7eb">install</code></p>
   </div>
   <div class="tools">
   <nav class="nav" id="nav" aria-label="Menu">
@@ -178,6 +181,15 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
     <h2>Konfigurasi</h2>
 
     <fieldset>
+      <legend id="bModeLabel">Lokasi database</legend>
+      <div class="seg" id="bMode" role="group" aria-labelledby="bModeLabel" aria-describedby="bModeHint">
+        <button type="button" data-v="docker" aria-pressed="true">Di Docker</button>
+        <button type="button" data-v="windows" aria-pressed="false">Tanpa Docker</button>
+      </div>
+      <div class="hint" id="bModeHint"></div>
+    </fieldset>
+
+    <fieldset>
       <legend>Database</legend>
       <span class="lbl" id="dbTypeLabel">Jenis database</span>
       <div class="seg" id="dbType" role="group" aria-labelledby="dbTypeLabel">
@@ -185,9 +197,24 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
         <button type="button" data-v="mssql" aria-pressed="false">SQL Server</button>
       </div>
 
-      <label for="CONTAINER">Nama container</label>
-      <input id="CONTAINER" required aria-describedby="h_CONTAINER" value="postgres">
-      <div class="hint" id="h_CONTAINER">Cek dengan <code>docker ps</code></div>
+      <div class="b-docker">
+        <label for="CONTAINER">Nama container</label>
+        <input id="CONTAINER" required aria-describedby="h_CONTAINER" value="postgres">
+        <div class="hint" id="h_CONTAINER">Cek dengan <code>docker ps</code></div>
+      </div>
+      <div class="b-windows">
+        <label for="W_HOST">Alamat server</label>
+        <input id="W_HOST" required aria-describedby="wHostHint" value="localhost">
+        <div class="hint" id="wHostHint"></div>
+        <div class="pg-only"><div class="row">
+          <div><label for="W_PORT">Port database</label><input id="W_PORT" required type="number" min="1" max="65535" value="5432"></div>
+          <div><label for="W_SSL">SSL</label>
+          <select id="W_SSL">
+            <option value="prefer">Otomatis</option>
+            <option value="require">Wajib (database cloud)</option>
+          </select></div>
+        </div></div>
+      </div>
 
       <div class="row">
         <div><label for="DB_USER">User</label><input id="DB_USER" required value="postgres"></div>
@@ -204,12 +231,18 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
           <option value="0">Tidak (wajib untuk SQL Server Express)</option>
           <option value="1">Ya (Standard / Enterprise)</option>
         </select>
-        <label for="MSSQL_SQLCMD">Lokasi sqlcmd di container</label>
-        <input id="MSSQL_SQLCMD" placeholder="kosongkan = deteksi otomatis">
+        <div class="b-docker">
+          <label for="MSSQL_SQLCMD">Lokasi sqlcmd di container</label>
+          <input id="MSSQL_SQLCMD" placeholder="kosongkan = deteksi otomatis">
+        </div>
+      </div>
+      <div class="b-windows">
+        <label for="W_TOOLS">Folder pg_dump / sqlcmd</label>
+        <input id="W_TOOLS" placeholder="kosongkan = deteksi otomatis">
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset class="b-docker">
       <legend>Volume (opsional)</legend>
       <label for="VOLUMES">Docker volume</label>
       <input id="VOLUMES" aria-describedby="h_VOLUMES" placeholder="pgdata uploads">
@@ -253,6 +286,7 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
 
     <div class="pane" id="pGuide" role="tabpanel" aria-labelledby="tab_pGuide" tabindex="0">
       <ol>
+        <li class="b-windows" id="wToolsStep"></li>
         <li>Download <code class="gFile"></code> dan <code class="gEnv"></code>, lalu simpan <b>keduanya di folder yang sama</b> dan tetap (misal <code>D:\Scripts\Backup</code>). Jangan dipindah setelah di-install, karena Task Scheduler menunjuk ke lokasi file ini.</li>
         <li>Tes manual: klik dua kali <code class="gFile"></code>, lalu cek folder <code id="gDir"></code> dan file <code>backup.log</code>.</li>
         <li>Pasang jadwal: buka CMD dengan <b>Run as administrator</b>, masuk ke folder script, lalu jalankan<br><code id="gInstall"></code></li>
@@ -261,7 +295,8 @@ try { var t = localStorage.getItem('docksafe-theme'); if (t === 'light' || t ===
         <li>Restore: lihat tab <b>Restore</b>.</li>
         <li>Ubah konfigurasi: generate ulang dari halaman ini, atau edit bagian <b>KONFIGURASI</b> di atas file .bat dengan Notepad. Password diubah di <code class="gEnv"></code>.</li>
       </ol>
-      <p class="hint" style="margin-top:14px">Docker Desktop: task hanya jalan saat user sudah login dan Docker Desktop aktif. Aktifkan "Start Docker Desktop when you sign in". Jika jadwal terlewat karena PC mati, backup menyusul saat PC menyala dan menunggu Docker siap sampai sekitar 10 menit.</p>
+      <p class="hint b-windows" style="margin-top:14px">Jadwal jalan sebagai SYSTEM, jadi backup tetap jalan walau tidak ada yang login. Simpan script dan backup di disk PC ini, bukan drive jaringan. Jika jadwal terlewat karena PC mati, backup menyusul saat PC menyala.</p>
+      <p class="hint b-docker" style="margin-top:14px">Docker Desktop: task hanya jalan saat user sudah login dan Docker Desktop aktif. Aktifkan "Start Docker Desktop when you sign in". Jika jadwal terlewat karena PC mati, backup menyusul saat PC menyala dan menunggu Docker siap sampai sekitar 10 menit.</p>
     </div>
 
     <div class="pane" id="pRestore" role="tabpanel" aria-labelledby="tab_pRestore">
@@ -2081,6 +2116,602 @@ a:focus-visible { outline: 3px solid #1f6feb; outline-offset: 3px; }
 </html>
 </script>
 
+<script type="text/plain" id="batWindowsTemplate">
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+
+REM ==========================================================
+REM  BACKUP + RESTORE OTOMATIS TANPA DOCKER (PostgreSQL / SQL Server)
+REM
+REM  Pemakaian:
+REM    {{FILE}}                         -> backup sekarang
+REM    {{FILE}} install                 -> daftarkan ke Task Scheduler
+REM    {{FILE}} uninstall               -> hapus dari Task Scheduler
+REM    {{FILE}} restore                 -> tampilkan daftar file backup
+REM    {{FILE}} restore FILE [TUJUAN]   -> restore file backup
+REM    {{FILE}} auto                    -> dipakai jadwal, menunggu database siap
+REM    {{FILE}} version                 -> tampilkan versi script
+REM  Untuk install dan uninstall, buka CMD dengan "Run as administrator".
+REM
+REM  Restore mengenali jenis file dari ekstensinya:
+REM    .dump   -> PostgreSQL per database (pg_restore)
+REM    .bak    -> SQL Server
+REM  TUJUAN = nama database. Jika kosong, diambil dari nama file.
+REM  Sebelum menimpa, data yang ada dibackup dulu dengan awalan prerestore_
+REM
+REM  Generator : DockSafe DB v{{GEN_VERSION}}
+REM  Dibuat    : {{GENERATED_AT}}
+REM ==========================================================
+
+REM ======================= KONFIGURASI ======================
+REM Jenis database: postgres atau mssql
+set "DB_TYPE={{DB_TYPE}}"
+
+REM Alamat server database. SQL Server harus terpasang di PC ini,
+REM misalnya localhost atau localhost\SQLEXPRESS
+set "DB_HOST={{DB_HOST}}"
+
+REM Khusus PostgreSQL: port, dan SSL prefer = otomatis, require = wajib
+set "DB_PORT={{DB_PORT}}"
+set "DB_SSL={{DB_SSL}}"
+
+REM User database
+set "DB_USER={{DB_USER}}"
+
+REM Password TIDAK disimpan di sini, tetapi di file .env dengan nama yang sama
+REM di folder yang sama. Isinya satu baris: DB_PASS=password
+set "ENV_FILE=%~dpn0.env"
+
+REM Daftar database, pisahkan dengan spasi.
+REM Kosongkan untuk backup SEMUA database, satu file per database.
+set "DB_NAMES={{DB_NAMES}}"
+
+REM Khusus SQL Server: kompresi 1 = ya, 0 = tidak (Express wajib 0)
+set "MSSQL_COMPRESSION={{MSSQL_COMPRESSION}}"
+
+REM Folder berisi pg_dump.exe atau sqlcmd.exe, kosong = deteksi otomatis
+set "TOOLS_DIR={{TOOLS_DIR}}"
+
+REM Folder tujuan backup dan awalan nama file backup
+set "BACKUP_DIR={{BACKUP_DIR}}"
+set "BACKUP_NAME={{BACKUP_NAME}}"
+
+REM Simpan backup berapa hari, yang lebih lama dihapus
+set "RETENTION_DAYS={{RETENTION_DAYS}}"
+
+REM Jadwal Task Scheduler (format HH:mm)
+set "TASK_NAME={{TASK_NAME}}"
+set "TASK_TIME={{TASK_TIME}}"
+REM ==========================================================
+
+set "SCRIPT_VERSION={{GEN_VERSION}}"
+set "SCRIPT_CREATED={{GENERATED_AT}}"
+set "SELF=%~f0"
+set "LOG=%BACKUP_DIR%\backup.log"
+set "AUTO=0"
+set "ERR=0"
+set "NOK=0"
+set "PREFIX="
+
+for %%K in (DB_HOST DB_PORT DB_SSL DB_USER BACKUP_DIR BACKUP_NAME RETENTION_DAYS TASK_NAME TASK_TIME) do (
+    if not defined %%K (
+        echo ERROR: %%K belum diisi di bagian KONFIGURASI.
+        goto :fail
+    )
+)
+
+if /i not "%DB_TYPE%"=="postgres" if /i not "%DB_TYPE%"=="mssql" (
+    echo ERROR: DB_TYPE harus postgres atau mssql, sekarang: %DB_TYPE%
+    goto :fail
+)
+
+if /i "%~1"=="version"   goto :version
+if /i "%~1"=="install"   goto :install
+if /i "%~1"=="uninstall" goto :uninstall
+if /i "%~1"=="restore"   goto :restore
+if /i "%~1"=="auto"      set "AUTO=1"
+if not "%~1"=="" if "%AUTO%"=="0" (
+    echo ERROR: Perintah tidak dikenal. Pilihan: install, uninstall, restore, version
+    goto :fail
+)
+
+call :backup
+set "RC=%ERRORLEVEL%"
+if "%AUTO%"=="0" pause
+exit /b %RC%
+
+
+REM ========================= BACKUP =========================
+
+:backup
+call :init || exit /b 1
+call :log "===== Mulai backup %TS% - %DB_TYPE% - server %DB_HOST% - script v%SCRIPT_VERSION% ====="
+call :prepare || exit /b 1
+
+if /i "%DB_TYPE%"=="mssql" (
+    call :mssql_main
+) else (
+    call :pg_main
+)
+
+if "%NOK%"=="0" (
+    call :log "ERROR: Tidak ada satu pun backup yang berhasil dibuat."
+    set "ERR=1"
+)
+if not "%ERR%"=="0" (
+    call :log "Backup lama TIDAK dihapus karena ada error."
+    call :log "===== Backup selesai DENGAN ERROR, cek log di atas ====="
+    exit /b 1
+)
+call :log "Menghapus backup lebih lama dari %RETENTION_DAYS% hari..."
+REM Hanya file dengan awalan %BACKUP_NAME%, jadi backup lain di folder ini aman
+for %%P in (%BACKUP_NAME%_ prerestore_%BACKUP_NAME%_) do for %%E in (%BEXT% tmp) do (
+    forfiles /p "%BACKUP_DIR%" /m "%%P*.%%E" /d -%RETENTION_DAYS% /c "cmd /c del /q @path" >nul 2>&1
+)
+call :log "===== Backup SELESAI tanpa error ====="
+exit /b 0
+
+
+REM ========================= RESTORE ========================
+
+:restore
+call :init || goto :fail
+if "%~2"=="" goto :restore_usage
+
+set "RFILE="
+if exist "%~2" set "RFILE=%~f2"
+if not defined RFILE if exist "%BACKUP_DIR%\%~2" set "RFILE=%BACKUP_DIR%\%~2"
+if defined RFILE goto :restore_found
+call :log "ERROR: File backup tidak ditemukan: %~2"
+exit /b 1
+
+:restore_found
+for %%F in ("%RFILE%") do (
+    set "RNAME=%%~nxF"
+    set "RBASE=%%~nF"
+    set "REXT=%%~xF"
+)
+call :log "===== Mulai restore %TS% - file %RNAME% - script v%SCRIPT_VERSION% ====="
+if /i not "%REXT%"==".dump" if /i not "%REXT%"==".bak" (
+    call :log "ERROR: Jenis file tidak dikenali. Gunakan .dump atau .bak"
+    exit /b 1
+)
+if /i not "%REXT%"==".%BEXT%" (
+    call :log "ERROR: File %RNAME% tidak cocok dengan DB_TYPE=%DB_TYPE% di konfigurasi."
+    exit /b 1
+)
+call :derive_name "%RBASE%"
+if not "%~3"=="" set "TDB=%~3"
+if not defined TDB (
+    call :log "ERROR: Nama tujuan tidak bisa ditebak dari nama file. Sebutkan manual: %~nx0 restore FILE TUJUAN"
+    exit /b 1
+)
+call :prepare || exit /b 1
+if /i "%DB_TYPE%"=="mssql" goto :restore_mssql
+goto :restore_pg
+
+:restore_usage
+echo.
+echo Pemakaian: %~nx0 restore FILE [TUJUAN]
+echo   FILE   = nama file di %BACKUP_DIR% atau path lengkap
+echo   TUJUAN = nama database, jika kosong diambil dari nama file
+echo.
+echo File backup tersedia, terbaru di atas:
+echo ----------------------------------------
+dir /b /o-d "%BACKUP_DIR%\*.%BEXT%" 2>nul
+echo.
+exit /b 1
+
+
+REM ---------- Restore PostgreSQL .dump ----------
+:restore_pg
+pg_restore --list "%RFILE%" >nul 2>>"%LOG%"
+if errorlevel 1 goto :err_bad_file
+call :confirm || exit /b 1
+
+set "EXISTS="
+for /f "usebackq" %%X in (`psql -w -X -d "%MAINT%" -tAc "SELECT count(*) FROM pg_database WHERE datname = '%TDB%'" 2^>^>"%LOG%"`) do set "EXISTS=%%X"
+if "%EXISTS%"=="0" goto :rpg_create
+if not "%EXISTS%"=="1" goto :err_safety
+call :log "Backup pengaman database %TDB% sebelum ditimpa..."
+set "PREFIX=prerestore_"
+call :pg_dump_db "%TDB%"
+if not "%ERR%"=="0" goto :err_safety
+
+dropdb -w --maintenance-db="%MAINT%" --if-exists --force "%TDB%" >>"%LOG%" 2>&1
+if errorlevel 1 dropdb -w --maintenance-db="%MAINT%" --if-exists "%TDB%" >>"%LOG%" 2>&1
+if errorlevel 1 (
+    call :log "ERROR: Gagal menghapus database lama. Masih ada aplikasi yang terkoneksi?"
+    exit /b 1
+)
+
+:rpg_create
+call :log "Restore %RNAME% ke database %TDB% ..."
+createdb -w --maintenance-db="%MAINT%" "%TDB%" >>"%LOG%" 2>&1
+if errorlevel 1 (
+    call :log "ERROR: Gagal membuat database %TDB%."
+    set "ERR=1"
+    goto :restore_done
+)
+pg_restore -w -d "%TDB%" --no-owner --no-privileges "%RFILE%" >"%LOG%.tmp" 2>&1
+if not errorlevel 1 goto :rpg_clean
+REM transaction_timeout hanya pengaturan baru yang belum dikenal server lama, datanya tetap utuh
+set "NERR=0"
+for /f "usebackq tokens=1,2" %%A in ("%LOG%.tmp") do if "%%A %%B"=="pg_restore: error:" set /a NERR+=1
+findstr /c:"transaction_timeout" "%LOG%.tmp" >nul
+if not errorlevel 1 if "%NERR%"=="1" goto :rpg_clean
+set "ERR=1"
+call :log "PERINGATAN: pg_restore melaporkan error. Cek detail di backup.log"
+call :show_detail
+:rpg_clean
+del /q "%LOG%.tmp" >nul 2>&1
+goto :restore_done
+
+
+REM ---------- Restore SQL Server .bak ----------
+:restore_mssql
+REM Folder data bawaan SQL Server, tempat file database hasil restore
+set "DATA_PATH="
+set "LOG_PATH="
+for /f "usebackq tokens=1,2 delims=|" %%A in (`sqlcmd -S "%DB_HOST%" -U "%DB_USER%" -C -h -1 -W -b -Q "SET NOCOUNT ON; SELECT CONVERT(nvarchar(400), SERVERPROPERTY('InstanceDefaultDataPath')) + N'|' + CONVERT(nvarchar(400), SERVERPROPERTY('InstanceDefaultLogPath'))"`) do (
+    set "DATA_PATH=%%A"
+    set "LOG_PATH=%%B"
+)
+if not defined LOG_PATH (
+    call :log "ERROR: Folder data SQL Server tidak bisa dibaca."
+    exit /b 1
+)
+
+REM Baca nama logical file di dalam .bak, lalu arahkan ke file milik database tujuan
+set "MOVES="
+set "NDATA=0"
+set "NLOG=0"
+for /f "usebackq tokens=1,3 delims=|" %%A in (`sqlcmd -S "%DB_HOST%" -U "%DB_USER%" -C -h -1 -W -s "|" -b -Q "RESTORE FILELISTONLY FROM DISK = N'%RFILE%'"`) do call :mssql_add_move "%%A" "%%B"
+if not defined MOVES goto :err_bad_file
+call :confirm || exit /b 1
+
+set "EXISTS="
+for /f "usebackq" %%X in (`sqlcmd -S "%DB_HOST%" -U "%DB_USER%" -C -h -1 -W -b -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name = N'%TDB%'"`) do set "EXISTS=%%X"
+if "%EXISTS%"=="0" goto :rms_run
+if not "%EXISTS%"=="1" goto :err_safety
+call :log "Backup pengaman database %TDB% sebelum ditimpa..."
+set "PREFIX=prerestore_"
+call :mssql_backup_db "%TDB%"
+if not "%ERR%"=="0" goto :err_safety
+
+:rms_run
+call :log "Restore %RNAME% ke database %TDB% ..."
+sqlcmd -S "%DB_HOST%" -U "%DB_USER%" -C -b -Q "IF DB_ID(N'%TDB%') IS NOT NULL ALTER DATABASE [%TDB%] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; RESTORE DATABASE [%TDB%] FROM DISK = N'%RFILE%' WITH REPLACE, %MOVES%;" >>"%LOG%" 2>&1
+if errorlevel 1 set "ERR=1"
+sqlcmd -S "%DB_HOST%" -U "%DB_USER%" -C -Q "IF DB_ID(N'%TDB%') IS NOT NULL ALTER DATABASE [%TDB%] SET MULTI_USER;" >>"%LOG%" 2>&1
+
+
+:restore_done
+if "%ERR%"=="0" (
+    call :log "===== Restore SELESAI tanpa error ====="
+) else (
+    call :log "===== Restore selesai DENGAN ERROR, cek backup.log ====="
+    if defined PREFIX call :log "Untuk mengembalikan data sebelumnya, restore file %OUTFILE%"
+)
+exit /b %ERR%
+
+:err_bad_file
+call :log "ERROR: Isi file %RNAME% tidak bisa dibaca. File rusak, atau dibuat dengan versi database yang lebih baru."
+exit /b 1
+
+:err_safety
+call :log "ERROR: Backup pengaman gagal, restore DIBATALKAN. Data lama tidak diubah."
+exit /b 1
+
+
+REM ======================= POSTGRESQL =======================
+
+:pg_main
+if defined DB_NAMES (
+    for %%D in (%DB_NAMES%) do call :pg_dump_db "%%~D"
+    exit /b
+)
+call :log "Mengambil daftar semua database user ..."
+for /f "usebackq delims=" %%D in (`psql -w -X -d "%MAINT%" -tAc "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate AND has_database_privilege(datname, 'CONNECT') ORDER BY datname" 2^>^>"%LOG%"`) do call :pg_dump_db "%%D"
+exit /b
+
+:pg_dump_db
+set "DB=%~1"
+set "OUTFILE=%PREFIX%%BACKUP_NAME%_%DB%_%TS%.dump"
+call :log "Dump database %DB% ..."
+REM Ditulis ke file .tmp dulu, supaya backup yang terputus tidak dikira utuh
+pg_dump -w -d "%DB%" -F c -f "%BACKUP_DIR%\%OUTFILE%.tmp" >"%LOG%.tmp" 2>&1
+if errorlevel 1 goto :pg_dump_fail
+pg_restore --list "%BACKUP_DIR%\%OUTFILE%.tmp" >nul 2>"%LOG%.tmp"
+if errorlevel 1 goto :pg_dump_fail
+move /y "%BACKUP_DIR%\%OUTFILE%.tmp" "%BACKUP_DIR%\%OUTFILE%" >nul
+if errorlevel 1 goto :pg_dump_fail
+del /q "%LOG%.tmp" >nul 2>&1
+call :log "OK: %OUTFILE%"
+set /a NOK+=1
+exit /b 0
+:pg_dump_fail
+set "ERR=1"
+call :log "ERROR: pg_dump %DB% gagal."
+findstr /c:"server version mismatch" "%LOG%.tmp" >nul 2>&1
+if not errorlevel 1 call :log "Versi pg_dump lebih lama dari server. Pasang PostgreSQL Command Line Tools versi terbaru."
+call :show_detail
+del /q "%BACKUP_DIR%\%OUTFILE%.tmp" >nul 2>&1
+exit /b 1
+
+
+REM ======================= SQL SERVER =======================
+
+:mssql_main
+if defined DB_NAMES (
+    for %%D in (%DB_NAMES%) do call :mssql_backup_db "%%~D"
+    exit /b
+)
+call :log "Mengambil daftar semua database user ..."
+for /f "usebackq delims=" %%D in (`sqlcmd -S "%DB_HOST%" -U "%DB_USER%" -C -h -1 -W -b -Q "SET NOCOUNT ON; SELECT name FROM sys.databases WHERE database_id > 4 AND state_desc = 'ONLINE'"`) do call :mssql_backup_db "%%D"
+exit /b
+
+:mssql_backup_db
+set "DB=%~1"
+set "OUTFILE=%PREFIX%%BACKUP_NAME%_%DB%_%TS%.bak"
+set "WITHOPT=INIT, CHECKSUM"
+if "%MSSQL_COMPRESSION%"=="1" set "WITHOPT=INIT, CHECKSUM, COMPRESSION"
+if not "%PREFIX%"=="" set "WITHOPT=%WITHOPT%, COPY_ONLY"
+call :log "Backup database %DB% ..."
+sqlcmd -S "%DB_HOST%" -U "%DB_USER%" -C -b -Q "BACKUP DATABASE [%DB%] TO DISK = N'%BACKUP_DIR%\%OUTFILE%' WITH %WITHOPT%; RESTORE VERIFYONLY FROM DISK = N'%BACKUP_DIR%\%OUTFILE%' WITH CHECKSUM;" >"%LOG%.tmp" 2>&1
+if errorlevel 1 goto :mssql_backup_fail
+if not exist "%BACKUP_DIR%\%OUTFILE%" goto :mssql_backup_fail
+del /q "%LOG%.tmp" >nul 2>&1
+call :log "OK: %OUTFILE%"
+set /a NOK+=1
+exit /b 0
+:mssql_backup_fail
+set "ERR=1"
+call :log "ERROR: BACKUP DATABASE %DB% gagal."
+findstr /c:"Operating system error 5" "%LOG%.tmp" >nul 2>&1
+if not errorlevel 1 call :log "Akun service SQL Server belum boleh menulis di %BACKUP_DIR%. Beri izin Modify di properti folder itu."
+call :show_detail
+del /q "%BACKUP_DIR%\%OUTFILE%" >nul 2>&1
+exit /b 1
+
+:mssql_add_move
+REM %1 = LogicalName, %2 = Type (D = data, L = log)
+set "LN=%~1"
+if /i "%~2"=="D" goto :mam_data
+if /i "%~2"=="L" goto :mam_log
+exit /b
+:mam_data
+set /a NDATA+=1
+set "PF=%DATA_PATH%%TDB%.mdf"
+if not "%NDATA%"=="1" set "PF=%DATA_PATH%%TDB%_%NDATA%.ndf"
+goto :mam_add
+:mam_log
+set /a NLOG+=1
+set "PF=%LOG_PATH%%TDB%_log.ldf"
+if not "%NLOG%"=="1" set "PF=%LOG_PATH%%TDB%_log%NLOG%.ldf"
+:mam_add
+if defined MOVES (
+    set "MOVES=%MOVES%, MOVE N'%LN%' TO N'%PF%'"
+) else (
+    set "MOVES=MOVE N'%LN%' TO N'%PF%'"
+)
+exit /b
+
+
+REM ======================== UMUM ============================
+
+:init
+set "BEXT=dump"
+if /i "%DB_TYPE%"=="mssql" set "BEXT=bak"
+for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "TS=%%i"
+if not defined TS (
+    echo ERROR: PowerShell tidak bisa dijalankan.
+    exit /b 1
+)
+if exist "%BACKUP_DIR%\" goto :init_acl
+mkdir "%BACKUP_DIR%"
+if not exist "%BACKUP_DIR%\" (
+    echo ERROR: Folder backup tidak bisa dibuat: %BACKUP_DIR%
+    exit /b 1
+)
+REM Folder baru berisi data database: hanya untuk SYSTEM, administrator, dan pembuatnya
+if "%AUTO%"=="1" (
+    icacls "%BACKUP_DIR%" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" >nul
+) else (
+    icacls "%BACKUP_DIR%" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "%USERDOMAIN%\%USERNAME%:(OI)(CI)M" >nul
+)
+if errorlevel 1 echo PERINGATAN: Izin folder %BACKUP_DIR% gagal diatur.
+:init_acl
+REM File .bak ditulis oleh service SQL Server, jadi service itu perlu izin
+if /i not "%DB_TYPE%"=="mssql" goto :init_log
+set "SVC=MSSQLSERVER"
+for /f "tokens=2 delims=\" %%I in ("%DB_HOST%") do set "SVC=MSSQL$%%I"
+icacls "%BACKUP_DIR%" /grant "NT SERVICE\%SVC%:(OI)(CI)M" >nul 2>&1
+:init_log
+if exist "%LOG%" for %%F in ("%LOG%") do if %%~zF gtr 10485760 move /y "%LOG%" "%LOG%.old" >nul
+exit /b 0
+
+:prepare
+REM Baca password, cari program database, lalu coba koneksinya
+call :load_env || exit /b 1
+if /i "%DB_TYPE%"=="mssql" (
+    call :mssql_tools || exit /b 1
+) else (
+    call :pg_tools || exit /b 1
+)
+set "TRYN=0"
+:prepare_try
+if /i "%DB_TYPE%"=="mssql" (
+    call :mssql_connect
+) else (
+    call :pg_connect
+)
+if not errorlevel 1 (
+    del /q "%LOG%.tmp" >nul 2>&1
+    exit /b 0
+)
+REM Dari jadwal: tunggu database atau internet siap, maksimal sekitar 10 menit
+if "%AUTO%"=="0" goto :prepare_fail
+if %TRYN% geq 20 goto :prepare_fail
+set /a TRYN+=1
+ping -n 31 127.0.0.1 >nul
+goto :prepare_try
+:prepare_fail
+call :log "ERROR: Tidak bisa terhubung ke database di %DB_HOST%. Pesan dari database:"
+call :show_detail
+exit /b 1
+
+:pg_connect
+REM MAINT = database untuk perintah umum, biasanya postgres
+set "MAINT="
+for %%D in (postgres %DB_NAMES%) do if not defined MAINT call :pg_try "%%~D"
+if defined MAINT exit /b 0
+exit /b 1
+:pg_try
+psql -w -X -d "%~1" -tAc "SELECT 1" >"%LOG%.tmp" 2>&1
+if not errorlevel 1 set "MAINT=%~1"
+exit /b 0
+
+:mssql_connect
+sqlcmd -S "%DB_HOST%" -U "%DB_USER%" -C -l 15 -b -Q "SELECT 1" >"%LOG%.tmp" 2>&1
+exit /b
+
+:load_env
+set "DB_PASS="
+if not exist "%ENV_FILE%" (
+    call :log "ERROR: File password tidak ditemukan: %ENV_FILE%"
+    call :log "Buat file itu dengan isi satu baris: DB_PASS=password"
+    exit /b 1
+)
+for /f "usebackq eol=# tokens=1,* delims==" %%A in ("%ENV_FILE%") do if /i "%%A"=="DB_PASS" set "DB_PASS=%%B"
+if not defined DB_PASS (
+    call :log "ERROR: DB_PASS belum diisi di %ENV_FILE%"
+    exit /b 1
+)
+REM Dibaca oleh program PostgreSQL dan sqlcmd, jadi password tidak muncul di Task Manager
+set "PGHOST=%DB_HOST%"
+set "PGPORT=%DB_PORT%"
+set "PGUSER=%DB_USER%"
+set "PGPASSWORD=%DB_PASS%"
+set "PGSSLMODE=%DB_SSL%"
+set "PGCONNECT_TIMEOUT=15"
+set "LC_MESSAGES=C"
+set "SQLCMDPASSWORD=%DB_PASS%"
+exit /b 0
+
+:pg_tools
+set "BIN=%TOOLS_DIR%"
+REM Pilih versi terbaru yang terpasang
+if not defined BIN for /l %%V in (10,1,40) do if exist "%ProgramFiles%\PostgreSQL\%%V\bin\pg_dump.exe" set "BIN=%ProgramFiles%\PostgreSQL\%%V\bin"
+if defined BIN set "PATH=%BIN%;%PATH%"
+for %%T in (pg_dump pg_restore psql createdb dropdb) do (
+    where %%T >nul 2>&1
+    if errorlevel 1 (
+        call :log "ERROR: %%T.exe tidak ditemukan. Pasang PostgreSQL Command Line Tools, atau isi TOOLS_DIR."
+        exit /b 1
+    )
+)
+exit /b 0
+
+:mssql_tools
+set "BIN=%TOOLS_DIR%"
+if not defined BIN for /l %%V in (110,10,250) do if exist "%ProgramFiles%\Microsoft SQL Server\Client SDK\ODBC\%%V\Tools\Binn\sqlcmd.exe" set "BIN=%ProgramFiles%\Microsoft SQL Server\Client SDK\ODBC\%%V\Tools\Binn"
+if defined BIN set "PATH=%BIN%;%PATH%"
+where sqlcmd >nul 2>&1
+if not errorlevel 1 exit /b 0
+call :log "ERROR: sqlcmd.exe tidak ditemukan. Pasang SQL Server Command Line Utilities, atau isi TOOLS_DIR."
+exit /b 1
+
+:derive_name
+REM Ambil nama database dari nama file: [prerestore_]AWALAN_NAMA_yyyyMMdd_HHmmss
+set "TDB="
+set "DN=%~1"
+if "%DN:~16%"=="" exit /b
+set "DN=%DN:~0,-16%"
+if /i "%DN:~0,11%"=="prerestore_" set "DN=%DN:~11%"
+call set "DN2=%%DN:*%BACKUP_NAME%_=%%"
+if "%BACKUP_NAME%_%DN2%"=="%DN%" set "TDB=%DN2%"
+exit /b
+
+:confirm
+echo.
+echo  PERHATIAN: Database %TDB% di server %DB_HOST% akan DITIMPA dengan isi %RNAME%.
+echo  Hentikan dulu aplikasi yang memakai database ini.
+echo.
+set "ANS="
+set /p "ANS=Ketik YA untuk melanjutkan: "
+if /i "%ANS%"=="YA" exit /b 0
+call :log "Restore dibatalkan oleh user."
+exit /b 1
+
+:show_detail
+if not exist "%LOG%.tmp" exit /b
+type "%LOG%.tmp"
+type "%LOG%.tmp" >>"%LOG%"
+del /q "%LOG%.tmp" >nul 2>&1
+exit /b
+
+:log
+echo [%date% %time%] %~1
+>>"%LOG%" echo [%date% %time%] %~1
+exit /b
+
+:fail
+if "%AUTO%"=="0" pause
+exit /b 1
+
+
+REM ========================= VERSI ==========================
+
+:version
+echo DockSafe DB v%SCRIPT_VERSION%
+echo Dibuat %SCRIPT_CREATED%
+exit /b 0
+
+
+REM ==================== TASK SCHEDULER =====================
+
+:install
+fltmc >nul 2>&1
+if errorlevel 1 goto :err_admin
+call :init || goto :fail
+echo Mencoba koneksi ke database ...
+call :prepare || goto :fail
+REM Jadwal jalan sebagai SYSTEM, jadi tetap jalan walau tidak ada yang login.
+REM Karena itu hanya administrator dan pemasangnya yang boleh mengubah file ini.
+for %%F in ("%SELF%" "%ENV_FILE%") do (
+    icacls %%F /inheritance:r /grant:r "*S-1-5-18:F" "*S-1-5-32-544:F" "%USERDOMAIN%\%USERNAME%:M" >nul
+    if errorlevel 1 goto :err_acl
+)
+echo Mendaftarkan task "%TASK_NAME%" setiap hari jam %TASK_TIME% ...
+REM Menyusul jika jadwal terlewat, dan tetap jalan saat laptop memakai baterai
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $a = New-ScheduledTaskAction -Execute $env:SELF -Argument 'auto'; $t = New-ScheduledTaskTrigger -Daily -At $env:TASK_TIME; $p = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; Register-ScheduledTask -TaskName $env:TASK_NAME -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null"
+if errorlevel 1 goto :err_task
+echo Berhasil. Tes sekarang dengan:
+echo     schtasks /run /tn "%TASK_NAME%"
+echo Hasilnya ada di %LOG%
+pause
+exit /b 0
+
+:uninstall
+fltmc >nul 2>&1
+if errorlevel 1 goto :err_admin
+schtasks /delete /tn "%TASK_NAME%" /f
+echo File backup tidak dihapus.
+pause
+exit /b 0
+
+:err_admin
+echo ERROR: Buka CMD dengan "Run as administrator", lalu jalankan lagi.
+goto :fail
+:err_acl
+echo ERROR: Gagal mengatur izin file.
+goto :fail
+:err_task
+echo ERROR: Task Scheduler gagal, jadwal belum terpasang.
+goto :fail
+</script>
+
 <script type="text/plain" id="batTemplate">
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
@@ -2707,8 +3338,23 @@ exit /b 0
   // ===================== BAHASA =====================
   // Teks asli ditulis dalam bahasa Indonesia. Tambahkan pasangan [Indonesia, English] di bawah.
   var UI_EN = [
+    ["Di Docker", "In Docker"],
+    ["Otomatis", "Automatic"],
+    ["Wajib (database cloud)", "Required (cloud databases)"],
+    ["Folder pg_dump / sqlcmd", "pg_dump / sqlcmd folder"],
+    ["Jadwal jalan sebagai SYSTEM, jadi backup tetap jalan walau tidak ada yang login. Simpan script dan backup di disk PC ini, bukan drive jaringan. Jika jadwal terlewat karena PC mati, backup menyusul saat PC menyala.", "The schedule runs as SYSTEM, so backups run even when nobody is signed in. Keep the script and the backups on a disk in this PC, not a network drive. If a run is missed because the PC is off, the backup runs when the PC starts."],
+    ["Database terpasang langsung di Windows, di server lain, atau di cloud. Docker tidak diperlukan.", "The database is installed directly on Windows, on another server, or in the cloud. Docker is not needed."],
+    ["Database jalan di container Docker di PC ini.", "The database runs in a Docker container on this PC."],
+    ["SQL Server di PC ini, misalnya localhost atau localhost\\SQLEXPRESS. Login SQL Server harus aktif.", "SQL Server on this PC, for example localhost or localhost\\SQLEXPRESS. SQL Server logins must be enabled."],
+    ["Tanpa port. Untuk Neon, pakai alamat tanpa -pooler.", "Without a port. For Neon, use the address without -pooler."],
+    ["Pastikan sqlcmd ada di PC ini. Biasanya ikut terpasang bersama SQL Server, atau pasang SQL Server Command Line Utilities.", "Make sure sqlcmd is on this PC. It usually comes with SQL Server, or install the SQL Server Command Line Utilities."],
+    ["Pasang PostgreSQL Command Line Tools dari postgresql.org, versinya sama atau lebih baru dari server. Lewati jika PostgreSQL sudah terpasang di PC ini.", "Install the PostgreSQL Command Line Tools from postgresql.org, the same version as the server or newer. Skip this if PostgreSQL is already installed on this PC."],
+    ["SQL Server harus terpasang di PC ini. Isi localhost atau localhost\\NAMA_INSTANCE.", "SQL Server must be installed on this PC. Enter localhost or localhost\\INSTANCE_NAME."],
+    ["User hanya boleh huruf, angka, _ . @ dan -", "User names can only use letters, digits, _ . @ and -"],
+    ["Nama database hanya boleh huruf, angka, _ . dan -", "Database names can only use letters, digits, _ . and -"],
+    ["Folder harus path lengkap di disk PC ini, misalnya D:\\Backup\\Database.", "The folder must be a full path on a disk in this PC, for example D:\\Backup\\Database."],
     ["Lihat riwayat versi", "Show version history"],
-    ["Buat, backup, dan restore database Docker \u00b7 PostgreSQL / SQL Server \u00b7 isi form, download file .bat dan .env (password), jalankan", "Create, back up, and restore Docker databases \u00b7 PostgreSQL / SQL Server \u00b7 fill in the form, download the .bat and .env (password) files, then run"],
+    ["Buat, backup, dan restore database \u00b7 dengan atau tanpa Docker \u00b7 PostgreSQL / SQL Server \u00b7 isi form, download file .bat dan .env (password), jalankan", "Create, back up, and restore databases \u00b7 with or without Docker \u00b7 PostgreSQL / SQL Server \u00b7 fill in the form, download the .bat and .env (password) files, then run"],
     ["Buat Container", "Create Container"],
     ["Konfigurasi", "Configuration"],
     ["Jenis database", "Database type"],
@@ -2965,6 +3611,50 @@ exit /b 0
   ];
   // Teks di dalam file hasil generator
   var SCRIPT_EN = [
+    ["transaction_timeout hanya pengaturan baru yang belum dikenal server lama, datanya tetap utuh", "transaction_timeout is just a new setting older servers do not know, the data is complete"],
+    ["BACKUP + RESTORE OTOMATIS TANPA DOCKER", "AUTOMATIC BACKUP + RESTORE WITHOUT DOCKER"],
+    ["-> dipakai jadwal, menunggu database siap", "-> used by the schedule, waits for the database"],
+    ["Untuk install dan uninstall, buka CMD dengan \"Run as administrator\".", "For install and uninstall, open CMD with \"Run as administrator\"."],
+    ["TUJUAN = nama database. Jika kosong, diambil dari nama file.", "TARGET = database name. If empty, taken from the file name."],
+    ["Alamat server database. SQL Server harus terpasang di PC ini,", "Database server address. SQL Server must be installed on this PC,"],
+    ["REM misalnya localhost atau localhost\\SQLEXPRESS", "REM for example localhost or localhost\\SQLEXPRESS"],
+    ["Khusus PostgreSQL: port, dan SSL prefer = otomatis, require = wajib", "PostgreSQL only: port, and SSL prefer = automatic, require = always"],
+    ["Kosongkan untuk backup SEMUA database, satu file per database.", "Leave empty to back up ALL databases, one file per database."],
+    ["Folder berisi pg_dump.exe atau sqlcmd.exe, kosong = deteksi otomatis", "Folder with pg_dump.exe or sqlcmd.exe, empty = detect automatically"],
+    ["Folder tujuan backup dan awalan nama file backup", "Backup folder and backup file name prefix"],
+    ["Hanya file dengan awalan %BACKUP_NAME%, jadi backup lain di folder ini aman", "Only files starting with %BACKUP_NAME%, so other backups in this folder are safe"],
+    ["Jenis file tidak dikenali. Gunakan .dump atau .bak", "Unknown file type. Use .dump or .bak"],
+    ["TUJUAN = nama database, jika kosong diambil dari nama file", "TARGET = database name, taken from the file name if empty"],
+    ["Folder data bawaan SQL Server, tempat file database hasil restore", "Default SQL Server data folder, where the restored database files go"],
+    ["Folder data SQL Server tidak bisa dibaca.", "Could not read the SQL Server data folder."],
+    ["Untuk mengembalikan data sebelumnya, restore file %OUTFILE%", "To get the previous data back, restore the file %OUTFILE%"],
+    ["Isi file %RNAME% tidak bisa dibaca. File rusak, atau dibuat dengan versi database yang lebih baru.", "Could not read %RNAME%. The file is damaged, or was made by a newer database version."],
+    ["Ditulis ke file .tmp dulu, supaya backup yang terputus tidak dikira utuh", "Written to a .tmp file first, so an interrupted backup does not look complete"],
+    ["Versi pg_dump lebih lama dari server. Pasang PostgreSQL Command Line Tools versi terbaru.", "pg_dump is older than the server. Install the latest PostgreSQL Command Line Tools."],
+    ["Akun service SQL Server belum boleh menulis di %BACKUP_DIR%. Beri izin Modify di properti folder itu.", "The SQL Server service account cannot write to %BACKUP_DIR%. Give it Modify permission in the folder properties."],
+    ["PowerShell tidak bisa dijalankan.", "Could not run PowerShell."],
+    ["Folder backup tidak bisa dibuat:", "Could not create the backup folder:"],
+    ["Folder baru berisi data database: hanya untuk SYSTEM, administrator, dan pembuatnya", "The new folder holds database data: only for SYSTEM, administrators, and its creator"],
+    ["PERINGATAN: Izin folder %BACKUP_DIR% gagal diatur.", "WARNING: Could not set permissions on %BACKUP_DIR%."],
+    ["File .bak ditulis oleh service SQL Server, jadi service itu perlu izin", "The SQL Server service writes the .bak files, so it needs permission"],
+    ["Baca password, cari program database, lalu coba koneksinya", "Read the password, find the database tools, then test the connection"],
+    ["Dari jadwal: tunggu database atau internet siap, maksimal sekitar 10 menit", "Scheduled runs: wait for the database or internet, up to about 10 minutes"],
+    ["Tidak bisa terhubung ke database di %DB_HOST%. Pesan dari database:", "Could not connect to the database at %DB_HOST%. Message from the database:"],
+    ["MAINT = database untuk perintah umum, biasanya postgres", "MAINT = database for general commands, usually postgres"],
+    ["Dibaca oleh program PostgreSQL dan sqlcmd, jadi password tidak muncul di Task Manager", "Read by the PostgreSQL tools and sqlcmd, so the password does not show in Task Manager"],
+    ["Pilih versi terbaru yang terpasang", "Use the newest installed version"],
+    ["%%T.exe tidak ditemukan. Pasang PostgreSQL Command Line Tools, atau isi TOOLS_DIR.", "%%T.exe was not found. Install the PostgreSQL Command Line Tools, or set TOOLS_DIR."],
+    ["sqlcmd.exe tidak ditemukan. Pasang SQL Server Command Line Utilities, atau isi TOOLS_DIR.", "sqlcmd.exe was not found. Install the SQL Server Command Line Utilities, or set TOOLS_DIR."],
+    ["Ambil nama database dari nama file: [prerestore_]AWALAN_NAMA_yyyyMMdd_HHmmss", "Get the database name from the file name: [prerestore_]PREFIX_NAME_yyyyMMdd_HHmmss"],
+    ["Database %TDB% di server %DB_HOST%", "Database %TDB% on server %DB_HOST%"],
+    ["Hentikan dulu aplikasi yang memakai database ini.", "Stop the applications that use this database first."],
+    ["Mencoba koneksi ke database ...", "Testing the database connection ..."],
+    ["Jadwal jalan sebagai SYSTEM, jadi tetap jalan walau tidak ada yang login.", "The schedule runs as SYSTEM, so it runs even when nobody is signed in."],
+    ["Karena itu hanya administrator dan pemasangnya yang boleh mengubah file ini.", "So only administrators and the installer can change these files."],
+    ["Hasilnya ada di %LOG%", "The result is in %LOG%"],
+    ["File backup tidak dihapus.", "Backup files were not deleted."],
+    ["Gagal mengatur izin file.", "Could not set file permissions."],
+    ["Task Scheduler gagal, jadwal belum terpasang.", "Task Scheduler failed, the schedule was not added."],
     ["BACKUP + RESTORE OTOMATIS DOCKER", "AUTOMATIC DOCKER BACKUP + RESTORE"],
     ["REM  Pemakaian:", "REM  Usage:"],
     ["-> backup sekarang", "-> back up now"],
@@ -3341,7 +4031,7 @@ exit /b 0
     ["Biasanya hanya beberapa menit. Biarkan halaman ini terbuka, aplikasi akan muncul sendiri begitu siap dipakai.", "This usually takes a few minutes. Keep this page open, the app will appear as soon as it is ready."],
     [">Coba buka sekarang<", ">Try again now<"]
   ];
-  var CHANGELOG_EN = {"1.15.0": "Install Release is safer for a database that already has data: migration files that have already been run can be marked as done. Separate migration folders for each site, appsettings is not part of the release, and clearer error messages. Download pasang-rilis.bat and rilis.yml again.", "1.14.0": "Install Release menu: .NET apps on IIS are installed from GitHub Releases with one .bat file, can go back to an earlier version, and the server does not need the source code.", "1.13.0": "Domains for .NET apps: direct with automatic HTTPS (Caddy), through Cloudflare Tunnel, or on the office network only.", "1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
+  var CHANGELOG_EN = {"1.16.0": "Scheduled backup without Docker: PostgreSQL on Windows, another server, or the cloud, and SQL Server on this PC. The schedule runs even when nobody is signed in to Windows.", "1.15.0": "Install Release is safer for a database that already has data: migration files that have already been run can be marked as done. Separate migration folders for each site, appsettings is not part of the release, and clearer error messages. Download pasang-rilis.bat and rilis.yml again.", "1.14.0": "Install Release menu: .NET apps on IIS are installed from GitHub Releases with one .bat file, can go back to an earlier version, and the server does not need the source code.", "1.13.0": "Domains for .NET apps: direct with automatic HTTPS (Caddy), through Cloudflare Tunnel, or on the office network only.", "1.12.0": "Dark mode. The page follows the Windows setting and can be switched with the sun / moon button in the header.", "1.11.0": "Easier to use with a keyboard, screen reader, small screen, or high contrast mode. Error messages mark their field and only appear after the field is changed or a file is downloaded. Generated files are unchanged.", "1.10.0": "New .NET App page: run ASP.NET Core (Kestrel) publish output in Docker, or directly on Windows without Docker.", "1.9.2": "The RAM limit only accepts digits, with an MB or GB unit and a description that follows the value.", "1.9.1": "The eye icon to show the password and the generate password icon are now inside the password field.", "1.9.0": "Language choice on first visit, Indonesian or English, with a switch in the header. The page and all generated files follow the chosen language.", "1.8.0": "The backup password moved from the .bat to an .env file with the same name, for example docksafe-backup.env. Both files must be in the same folder.", "1.7.0": "New name: DockSafe DB. Old backups are only deleted if the new backup succeeds. Missed runs catch up, run on battery power, and wait for Docker. Database ports are limited to this PC by default. The RAM limit is filled in automatically.", "1.6.0": "Version and build time on the page. Generated files record the generator version and creation time. The version is written to backup.log, and there is a new \"version\" command.", "1.5.1": "Fix: container checks now use docker inspect, because a running container could be reported as missing. Containers are listed if the name is wrong.", "1.5.0": "Create Container page: PostgreSQL / SQL Server, create.bat, docker-compose.yml, connection strings, \"Use for backup\" button.", "1.4.0": "Restore command (.dump, .sql, .bak, .tar.gz) with confirmation and a prerestore_ safety backup.", "1.3.0": "Single .bat file with built-in configuration, made by the HTML generator.", "1.2.0": "SQL Server support.", "1.0.0": "PostgreSQL backup in Docker, retention, Task Scheduler."};
   var LANG = 'id', UI_MAP = {};
   UI_EN.forEach(function(p){ UI_MAP[p[0]] = p[1]; });
   SCRIPT_EN.sort(function(a, b){ return b[0].length - a[0].length; });
@@ -3371,9 +4061,10 @@ exit /b 0
   }
 
   // ===================== VERSI =====================
-  var GEN_VERSION = '1.15.0';
-  var GEN_BUILD   = '2026-12-25 21:15';   // waktu build halaman ini (WIB, UTC+07:00)
+  var GEN_VERSION = '1.16.0';
+  var GEN_BUILD   = '2026-12-25 21:45';   // waktu build halaman ini (WIB, UTC+07:00)
   var CHANGELOG = [
+    ['1.16.0', '2026-12-25', 'Backup terjadwal tanpa Docker: PostgreSQL di Windows, server lain, atau cloud, dan SQL Server di PC ini. Jadwal tetap jalan walau tidak ada yang login ke Windows.'],
     ['1.15.0', '2026-12-25', 'Pasang Rilis lebih aman untuk database yang sudah berisi: file migration yang sudah pernah dijalankan bisa ditandai selesai. Folder migration terpisah untuk tiap situs, appsettings tidak ikut rilis, dan pesan kesalahan lebih jelas. Download ulang pasang-rilis.bat dan rilis.yml.'],
     ['1.14.0', '2026-12-25', 'Menu Pasang Rilis: aplikasi .NET di IIS dipasang dari GitHub Releases dengan satu file .bat, bisa kembali ke versi sebelumnya, dan server tidak perlu menyimpan source code.'],
     ['1.13.0', '2026-12-23', 'Domain untuk aplikasi .NET: langsung dengan HTTPS otomatis (Caddy), lewat Cloudflare Tunnel, atau hanya di jaringan kantor.'],
@@ -3422,13 +4113,19 @@ exit /b 0
     d.querySelector('summary').focus({preventScroll:true});
     d.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
   });
-  var fields = ['FILE_NAME','CONTAINER','DB_USER','DB_PASS','DB_NAMES','MSSQL_COMPRESSION','MSSQL_SQLCMD','VOLUMES','BACKUP_DIR','RETENTION_DAYS','TASK_NAME','TASK_TIME'];
-  var dbType = 'postgres';
+  var fields = ['FILE_NAME','CONTAINER','DB_USER','DB_PASS','DB_NAMES','MSSQL_COMPRESSION','MSSQL_SQLCMD','VOLUMES','BACKUP_DIR','RETENTION_DAYS','TASK_NAME','TASK_TIME','W_HOST','W_PORT','W_SSL','W_TOOLS'];
+  var dbType = 'postgres', bMode = 'docker';
   var defaults = {
     postgres:{CONTAINER:'postgres', DB_USER:'postgres'},
     mssql:{CONTAINER:'sqlserver', DB_USER:'sa'}
   };
+  // nilai awal yang ikut berganti dengan pilihan Di Docker / Tanpa Docker, selama belum diubah
+  var bDefaults = {
+    docker:  {BACKUP_DIR:'D:\\Backup\\Docker', TASK_NAME:'DockSafeBackup', FILE_NAME:'docksafe-backup'},
+    windows: {BACKUP_DIR:'D:\\Backup\\Database', TASK_NAME:'DockSafeBackupWindows', FILE_NAME:'docksafe-backup-windows'}
+  };
   var batText = $('batTemplate').textContent.replace(/^\s*\n/, '');
+  var batWindowsText = $('batWindowsTemplate').textContent.replace(/^\s*\n/, '');
 
   // isian di halaman ini adalah nama dan path, jadi jangan dikoreksi atau dikirim ke pemeriksa ejaan
   document.querySelectorAll('input').forEach(function(x){
@@ -3488,8 +4185,20 @@ exit /b 0
     return trScript('# Password untuk ') + fileName() + trScript('. Jangan dibagikan atau diunggah.') + '\nDB_PASS=' + $('DB_PASS').value + '\n';
   }
 
+  // awalan nama file backup tanpa Docker: bagian pertama alamat server, atau IP lengkap
+  function wName(){
+    var h = v('W_HOST').split(',')[0];
+    if (!/^[\d.]+$/.test(h)) h = h.split('.')[0];
+    return h.split('\\').join('-').replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'localhost';
+  }
+
   function buildBat(){
     var vals = {
+      DB_HOST: v('W_HOST'),
+      DB_PORT: v('W_PORT') || '5432',
+      DB_SSL: v('W_SSL'),
+      TOOLS_DIR: v('W_TOOLS').replace(/[\\\/]+$/,''),
+      BACKUP_NAME: wName(),
       GEN_VERSION: GEN_VERSION,
       GENERATED_AT: nowStamp(),
       FILE: fileName(),
@@ -3505,7 +4214,7 @@ exit /b 0
       TASK_NAME: v('TASK_NAME'),
       TASK_TIME: v('TASK_TIME')
     };
-    var out = trScript(batText);
+    var out = trScript(bMode === 'windows' ? batWindowsText : batText);
     Object.keys(vals).forEach(function(k){
       out = out.split('{{' + k + '}}').join(vals[k]);
     });
@@ -3513,7 +4222,7 @@ exit /b 0
   }
 
   function buildRestore(){
-    var f = fileName(), c = v('CONTAINER') || 'container';
+    var win = bMode === 'windows', f = fileName(), c = win ? wName() : v('CONTAINER') || 'container';
     var db = v('DB_NAMES').split(/\s+/).filter(Boolean)[0] || 'NamaDB';
     var ts = '20261106_020000';
     var vol = v('VOLUMES').split(/\s+/).filter(Boolean)[0] || 'nama_volume';
@@ -3540,13 +4249,17 @@ exit /b 0
       L.push('');
       L.push('REM 3. Restore ke database lain, misalnya untuk dicek dulu');
       L.push(f + ' restore ' + c + '_' + db + '_' + ts + '.dump ' + db + '_test');
-      L.push('');
-      L.push('REM 4. Restore semua database (file hasil pg_dumpall)');
-      L.push(f + ' restore ' + c + '_all_' + ts + '.sql');
+      if (!win){
+        L.push('');
+        L.push('REM 4. Restore semua database (file hasil pg_dumpall)');
+        L.push(f + ' restore ' + c + '_all_' + ts + '.sql');
+      }
     }
-    L.push('');
-    L.push('REM Restore docker volume (container pemakai volume di-stop sementara)');
-    L.push(f + ' restore volume_' + vol + '_' + ts + '.tar.gz');
+    if (!win){
+      L.push('');
+      L.push('REM Restore docker volume (container pemakai volume di-stop sementara)');
+      L.push(f + ' restore volume_' + vol + '_' + ts + '.tar.gz');
+    }
     L.push('');
     L.push('REM File di luar folder backup: pakai path lengkap');
     L.push(f + ' restore "E:\\Arsip\\' + c + '_' + db + '_' + ts + (dbType === 'mssql' ? '.bak' : '.dump') + '"');
@@ -3557,8 +4270,8 @@ exit /b 0
   }
 
   function validate(mode){
-    var errs = [], pass = $('DB_PASS').value;
-    ['CONTAINER','DB_USER','DB_PASS','BACKUP_DIR','RETENTION_DAYS','TASK_TIME','TASK_NAME'].forEach(function(k){
+    var errs = [], pass = $('DB_PASS').value, win = bMode === 'windows';
+    (win ? ['W_HOST'] : ['CONTAINER']).concat('DB_USER','DB_PASS','BACKUP_DIR','RETENTION_DAYS','TASK_TIME','TASK_NAME').forEach(function(k){
       if (!(k === 'DB_PASS' ? pass : v(k))) errs.push([k, labelOf(k) + T(' wajib diisi.')]);
       if (k === 'DB_PASS'){
         if (/^=/.test(pass)) errs.push([k, T('Password tidak boleh diawali tanda "=".')]);
@@ -3566,11 +4279,29 @@ exit /b 0
         if (/\s/.test(pass)) errs.push([k, T('Password mengandung spasi, pastikan tidak ada spasi di awal/akhir.')]);
       } else if (/"/.test(v(k)) && k !== 'DB_USER') errs.push([k, labelOf(k) + ': ' + T('Isian tidak boleh mengandung tanda kutip ganda (").')]);
     });
+    if (win){
+      var host = v('W_HOST'), path = /^[a-zA-Z]:\\[^"<>|?*:%&^!]+$/;
+      if (host && dbType === 'mssql' && !/^(localhost|127\.0\.0\.1|\.)(\\[a-zA-Z0-9_$]+|,\d+)?$/i.test(host)) errs.push(['W_HOST', T('SQL Server harus terpasang di PC ini. Isi localhost atau localhost\\NAMA_INSTANCE.')]);
+      if (host && dbType !== 'mssql' && !/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(host)) errs.push(['W_HOST', T('Alamat server wajib diisi, tanpa port.')]);
+      if (dbType !== 'mssql' && !(+v('W_PORT') >= 1 && +v('W_PORT') <= 65535)) errs.push(['W_PORT', T('Port harus 1 sampai 65535.')]);
+      if (v('DB_USER') && !/^[a-zA-Z0-9_.@-]+$/.test(v('DB_USER'))) errs.push(['DB_USER', T('User hanya boleh huruf, angka, _ . @ dan -')]);
+      if (!/^[a-zA-Z0-9_. -]*$/.test(v('DB_NAMES'))) errs.push(['DB_NAMES', T('Nama database hanya boleh huruf, angka, _ . dan -')]);
+      if (v('BACKUP_DIR') && !path.test(v('BACKUP_DIR'))) errs.push(['BACKUP_DIR', T('Folder harus path lengkap di disk PC ini, misalnya D:\\Backup\\Database.')]);
+      if (v('W_TOOLS') && !path.test(v('W_TOOLS'))) errs.push(['W_TOOLS', T('Folder harus path lengkap di disk PC ini, misalnya D:\\Backup\\Database.')]);
+    }
     return report('warn', errs, mode);
   }
 
   function render(){
-    document.body.classList.toggle('is-mssql', dbType === 'mssql');
+    var win = bMode === 'windows', ms = dbType === 'mssql';
+    document.body.classList.toggle('is-mssql', ms);
+    document.body.classList.toggle('b-is-windows', win);
+    $('bModeHint').textContent = win ? T('Database terpasang langsung di Windows, di server lain, atau di cloud. Docker tidak diperlukan.')
+      : T('Database jalan di container Docker di PC ini.');
+    $('wHostHint').textContent = ms ? T('SQL Server di PC ini, misalnya localhost atau localhost\\SQLEXPRESS. Login SQL Server harus aktif.')
+      : T('Tanpa port. Untuk Neon, pakai alamat tanpa -pooler.');
+    $('wToolsStep').textContent = ms ? T('Pastikan sqlcmd ada di PC ini. Biasanya ikut terpasang bersama SQL Server, atau pasang SQL Server Command Line Utilities.')
+      : T('Pasang PostgreSQL Command Line Tools dari postgresql.org, versinya sama atau lebih baru dari server. Lewati jika PostgreSQL sudah terpasang di PC ini.');
     var fn = fileName();
     $('outBat').textContent = buildBat();
     $('tabBat').textContent = fn;
@@ -3607,6 +4338,19 @@ exit /b 0
 
   // events
   fields.forEach(function(id){ $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
+
+  function setBMode(m){
+    if (m !== bMode) Object.keys(bDefaults[m]).forEach(function(k){
+      if (!v(k) || v(k) === bDefaults[bMode][k]) $(k).value = bDefaults[m][k];
+    });
+    bMode = m;
+    press($('bMode'), document.querySelector('#bMode button[data-v="' + m + '"]'));
+  }
+  $('bMode').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    setBMode(b.dataset.v);
+    render();
+  });
 
   $('dbType').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
@@ -3657,6 +4401,7 @@ exit /b 0
   window.BackupForm = {
     apply: function(o){
       var btn = document.querySelector('#dbType button[data-v="' + o.type + '"]');
+      setBMode('docker');
       dbType = o.type;
       press($('dbType'), btn);
       ['CONTAINER','DB_USER','DB_PASS','DB_NAMES','MSSQL_COMPRESSION'].forEach(function(k){

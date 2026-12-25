@@ -27,3 +27,8 @@ Data yang ada sekarang otomatis dibackup dulu ke file berawalan prerestore_. Kal
 Kalau hasil restore ternyata salah, kembalikan kondisi sebelumnya dengan docksafe-backup.bat restore prerestore_....
 Ekstensi file harus cocok dengan DB_TYPE. Misalnya file .bak ditolak kalau konfigurasinya postgres.
 Semua langkah tercatat di backup.log.
+
+Tanpa Docker (docksafe-backup-windows.bat):
+
+Perintahnya sama, tetapi hanya untuk file .dump dan .bak. Hentikan dulu aplikasi yang memakai database itu.
+User dan hak akses database tidak ikut di dalam file backup.
